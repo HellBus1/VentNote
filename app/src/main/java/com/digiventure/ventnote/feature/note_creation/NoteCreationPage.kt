@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.digiventure.ventnote.R
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import com.digiventure.ventnote.ui.theme.components.VentNotePreviewTheme
 import com.digiventure.ventnote.commons.Constants.EMPTY_STRING
 import com.digiventure.ventnote.commons.TestTags
 import com.digiventure.ventnote.components.dialog.TextDialog
@@ -182,8 +190,7 @@ fun NoteCreationPage(
                     .fillMaxSize(),
                 contentAlignment = androidx.compose.ui.Alignment.TopCenter
             ) {
-            // Better scrolling performance with LazyColumn
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .clickable(
                         indication = null,
@@ -192,93 +199,84 @@ fun NoteCreationPage(
                         focusManager.clearFocus()
                     }
                     .fillMaxHeight()
-                    .widthIn(max = 800.dp)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    horizontal = 16.dp,
-                    vertical = 8.dp
-                ),
+                    .widthIn(max = 720.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item {
-                    TitleSection(
-                        titleRichTextState = viewModel.titleRichTextState,
-                        titleTextField = titleTextField,
-                        titleInput = titleInput,
-                        onFocusChanged = { focused ->
-                            if (focused) activeRichTextState.value = viewModel.titleRichTextState
-                        }
-                    )
-                }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Tags",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            // Custom Add/Edit Tag Chip anchored at the start (leftmost)
-                            val tintColor = MaterialTheme.colorScheme.primary
-                            val chipShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                            Row(
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .height(30.dp)
-                                    .clip(chipShape)
-                                    .background(tintColor.copy(alpha = 0.08f))
-                                    .border(
-                                        width = 1.dp,
-                                        color = tintColor.copy(alpha = 0.4f),
-                                        shape = chipShape
-                                    )
-                                    .clickable { showTagPicker = true }
-                                    .padding(start = 10.dp, end = 10.dp, top = 5.dp, bottom = 5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Add tags",
-                                    modifier = Modifier.size(12.dp),
-                                    tint = tintColor
-                                )
-                                androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (selectedTagIds.isEmpty()) "Add Tags" else "Edit",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = tintColor,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp
-                                    )
-                                )
-                            }
+                TitleSection(
+                    titleRichTextState = viewModel.titleRichTextState,
+                    titleTextField = titleTextField,
+                    titleInput = titleInput,
+                    onFocusChanged = { focused ->
+                        if (focused) activeRichTextState.value = viewModel.titleRichTextState
+                    }
+                )
 
-                            val selectedTags = allTags.filter { it.id in selectedTagIds }
-                            selectedTags.forEach { tag ->
-                                TagChip(
-                                    tag = tag,
-                                    onRemove = {
-                                        selectedTagIds = selectedTagIds - tag.id
-                                    }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .clickable { showTagPicker = true }
+                    ) {
+                        Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Add tags",
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (selectedTagIds.isEmpty()) "Add Tags" else "Edit",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium
                                 )
-                            }
+                            )
                         }
                     }
+
+                    val selectedTags = allTags.filter { it.id in selectedTagIds }
+                    selectedTags.forEach { tag ->
+                        TagChip(
+                            tag = tag,
+                            onRemove = {
+                                selectedTagIds = selectedTagIds - tag.id
+                            }
+                        )
+                    }
                 }
-                item {
-                    NoteSection(
-                        richTextState = viewModel.richTextState,
-                        bodyTextField = bodyTextField,
-                        bodyInput = bodyInput,
-                        onFocusChanged = { focused ->
-                            if (focused) activeRichTextState.value = viewModel.richTextState
-                        }
-                    )
-                }
+
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+
+                NoteSection(
+                    richTextState = viewModel.richTextState,
+                    bodyTextField = bodyTextField,
+                    bodyInput = bodyInput,
+                    onFocusChanged = { focused ->
+                        if (focused) activeRichTextState.value = viewModel.richTextState
+                    }
+                )
             }
             }
         },
@@ -291,7 +289,7 @@ fun NoteCreationPage(
         modifier = Modifier
             .semantics { testTag = TestTags.NOTE_CREATION_PAGE }
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
     )
 
     // Optimized missing field calculation
@@ -340,12 +338,26 @@ fun NoteCreationPage(
     }
 }
 
-@Preview
+@Preview(name = "NoteCreation Light")
 @Composable
 @SuppressLint("ViewModelConstructorInComposable")
-fun NoteCreationPagePreview() {
-    NoteCreationPage(
-        navHostController = rememberNavController(),
-        viewModel = NoteCreationPageMockVM()
-    )
+fun NoteCreationPageLightPreview() {
+    VentNotePreviewTheme(darkTheme = false) {
+        NoteCreationPage(
+            navHostController = rememberNavController(),
+            viewModel = NoteCreationPageMockVM()
+        )
+    }
+}
+
+@Preview(name = "NoteCreation Dark")
+@Composable
+@SuppressLint("ViewModelConstructorInComposable")
+fun NoteCreationPageDarkPreview() {
+    VentNotePreviewTheme(darkTheme = true) {
+        NoteCreationPage(
+            navHostController = rememberNavController(),
+            viewModel = NoteCreationPageMockVM()
+        )
+    }
 }

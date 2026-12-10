@@ -210,7 +210,12 @@ fun NotesAppBar(
             }
         },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = if (isMarking) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                MaterialTheme.colorScheme.background
+            },
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         navigationIcon = {
             LeadingIcon(
@@ -324,13 +329,11 @@ private fun EnhancedDropdownMenu(
         onDismissRequest = onDismissRequest,
         modifier = Modifier
             .semantics { testTag = TestTags.DROPDOWN_SELECT }
-            .wrapContentWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceContainer,
-                RoundedCornerShape(12.dp)
-            ),
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = 8.dp
+            .wrapContentWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.medium,
+        tonalElevation = 0.dp,
+        shadowElevation = 2.dp
     ) {
         val allSelected = markedNoteListSize == totalNotesCount && totalNotesCount > 0
         val noneSelected = markedNoteListSize == 0
@@ -355,7 +358,7 @@ private fun EnhancedDropdownMenu(
                     Column {
                         Text(
                             text = stringResource(R.string.select_all),
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -363,8 +366,8 @@ private fun EnhancedDropdownMenu(
                         if (totalNotesCount > 0) {
                             Text(
                                 text = "Select all $totalNotesCount notes",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -408,7 +411,7 @@ private fun EnhancedDropdownMenu(
                     Column {
                         Text(
                             text = stringResource(R.string.unselect_all),
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -416,8 +419,8 @@ private fun EnhancedDropdownMenu(
                         if (markedNoteListSize > 0) {
                             Text(
                                 text = "Clear selection of $markedNoteListSize notes",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -500,9 +503,9 @@ fun TrailingMenuIcons(
                 imageVector = Icons.Rounded.Delete,
                 contentDescription = stringResource(R.string.delete_nav_icon),
                 tint = if (deleteEnabled) {
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.error
                 } else {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                 }
             )
         }

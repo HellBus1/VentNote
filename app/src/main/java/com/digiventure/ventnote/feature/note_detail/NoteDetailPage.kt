@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.digiventure.ventnote.R
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import com.digiventure.ventnote.commons.DateUtil
+import com.digiventure.ventnote.ui.theme.components.VentNotePreviewTheme
 import com.digiventure.ventnote.commons.Constants.EMPTY_STRING
 import com.digiventure.ventnote.commons.TestTags
 import com.digiventure.ventnote.components.dialog.LoadingDialog
@@ -64,6 +72,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -275,28 +284,39 @@ fun NoteDetailPage(
                     .fillMaxSize(),
                 contentAlignment = androidx.compose.ui.Alignment.TopCenter
             ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .widthIn(max = 800.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .then(
-                        if (isEditingState) {
-                            Modifier.clickable(
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() }
-                            ) {
-                                focusManager.clearFocus()
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .widthIn(max = 720.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 12.dp, bottom = 32.dp)
+                        .then(
+                            if (isEditingState) {
+                                Modifier.clickable(
+                                    indication = null,
+                                    interactionSource = remember { MutableInteractionSource() }
+                                ) {
+                                    focusManager.clearFocus()
+                                }
+                            } else {
+                                Modifier
                             }
-                        } else {
-                            Modifier
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    data?.updatedAt?.let { updatedAt ->
+                        val formattedDate = remember(updatedAt) {
+                            DateUtil.formatNoteDate(updatedAt)
                         }
-                    ),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-                contentPadding = PaddingValues(vertical = 16.dp)
-            ) {
-                item {
+                        Text(
+                            text = formattedDate,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     TitleSection(
                         titleRichTextState = viewModel.titleRichTextState,
                         isEditingState = isEditingState,
@@ -306,77 +326,70 @@ fun NoteDetailPage(
                             if (focused) activeRichTextState.value = viewModel.titleRichTextState
                         }
                     )
-                }
 
-                item {
                     val currentTags = if (isEditingState) {
                         allTags.filter { it.id in selectedTagIds }
                     } else {
                         noteTags
                     }
                     if (currentTags.isNotEmpty() || isEditingState) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Tags",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                if (isEditingState) {
-                                    val tintColor = MaterialTheme.colorScheme.primary
-                                    val chipShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (isEditingState) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    modifier = Modifier
+                                        .heightIn(min = 36.dp)
+                                        .clip(CircleShape)
+                                        .clickable { showTagPicker = true }
+                                ) {
                                     Row(
                                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .height(30.dp)
-                                            .clip(chipShape)
-                                            .background(tintColor.copy(alpha = 0.08f))
-                                            .border(
-                                                width = 1.dp,
-                                                color = tintColor.copy(alpha = 0.4f),
-                                                shape = chipShape
-                                            )
-                                            .clickable { showTagPicker = true }
-                                            .padding(start = 10.dp, end = 10.dp, top = 5.dp, bottom = 5.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Add,
                                             contentDescription = "Add tags",
-                                            modifier = Modifier.size(12.dp),
-                                            tint = tintColor
+                                            modifier = Modifier.size(16.dp),
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = if (selectedTagIds.isEmpty()) "Add Tags" else "Edit",
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                color = tintColor,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.Medium
                                             )
                                         )
                                     }
                                 }
-                                currentTags.forEach { tag ->
-                                    TagChip(
-                                        tag = tag,
-                                        onRemove = if (isEditingState) {
-                                            { selectedTagIds = selectedTagIds - tag.id }
-                                        } else {
-                                            null
-                                        }
-                                    )
-                                }
+                            }
+                            currentTags.forEach { tag ->
+                                TagChip(
+                                    tag = tag,
+                                    onRemove = if (isEditingState) {
+                                        { selectedTagIds = selectedTagIds - tag.id }
+                                    } else {
+                                        null
+                                    }
+                                )
                             }
                         }
                     }
-                }
 
-                item {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    )
+
                     NoteSection(
                         richTextState = viewModel.richTextState,
                         isEditingState = isEditingState,
@@ -387,7 +400,6 @@ fun NoteDetailPage(
                         }
                     )
                 }
-            }
             }
         },
         bottomBar = {
@@ -406,11 +418,11 @@ fun NoteDetailPage(
         modifier = Modifier
             .semantics { testTag = TestTags.NOTE_DETAIL_PAGE }
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     )
 
     // Dialogs
-    val notePlaceholderText = stringResource(R.string.body_textField_input)
+    val notePlaceholderText = stringResource(R.string.empty_note_placeholder)
 
     val noteBodyText = viewModel.richTextState.toPlainText()
     val missingFieldName = remember(
@@ -451,6 +463,7 @@ fun NoteDetailPage(
     if (deleteDialogState.value) {
         TextDialog(
             isOpened = deleteDialogState.value,
+            isDestructive = true,
             onDismissCallback = { deleteDialogState.value = false },
             onConfirmCallback = { deleteNote() },
             modifier = Modifier.semantics { testTag = TestTags.CONFIRMATION_DIALOG }
@@ -490,12 +503,27 @@ fun NoteDetailPage(
 }
 
 @SuppressLint("ViewModelConstructorInComposable")
-@Preview
+@Preview(name = "NoteDetail Light")
 @Composable
-fun NoteDetailPagePreview() {
-    NoteDetailPage(
-        navHostController = rememberNavController(),
-        viewModel = NoteDetailPageMockVM(),
-        id = "0"
-    )
+fun NoteDetailPageLightPreview() {
+    VentNotePreviewTheme(darkTheme = false) {
+        NoteDetailPage(
+            navHostController = rememberNavController(),
+            viewModel = NoteDetailPageMockVM(),
+            id = "0"
+        )
+    }
+}
+
+@SuppressLint("ViewModelConstructorInComposable")
+@Preview(name = "NoteDetail Dark")
+@Composable
+fun NoteDetailPageDarkPreview() {
+    VentNotePreviewTheme(darkTheme = true) {
+        NoteDetailPage(
+            navHostController = rememberNavController(),
+            viewModel = NoteDetailPageMockVM(),
+            id = "0"
+        )
+    }
 }

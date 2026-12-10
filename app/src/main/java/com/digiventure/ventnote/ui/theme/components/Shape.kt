@@ -5,14 +5,17 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * Defines the flat shapes for the application.
- * In a flat design, components generally use solid edges or slight, uniform rounding
- * instead of full pills. Here we use 8.dp to signify a very subtle rounded box look.
+ * Standardized Material 3 shape hierarchy aligned to an 8dp grid:
+ * - [extraSmall] (8dp): format toggles & micro badges
+ * - [small] (12dp): chips, tonal icon boxes, secondary buttons
+ * - [medium] (16dp): note cards, backup cards, FABs, primary buttons
+ * - [large] (20dp): dialogs & elevated menus
+ * - [extraLarge] (28dp): search capsule & top-rounded modal bottom sheets
  */
 val Shapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(8.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )

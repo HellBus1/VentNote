@@ -30,6 +30,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Surface
+import com.digiventure.ventnote.ui.theme.components.VentNotePreviewTheme
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -106,7 +112,8 @@ fun TagManagerPage(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
         },
@@ -116,7 +123,7 @@ fun TagManagerPage(
                 text = {
                     Text(
                         text = "New Tag",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 icon = {
@@ -124,12 +131,15 @@ fun TagManagerPage(
                 },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 2.dp,
+                    pressedElevation = 4.dp
+                ),
                 shape = MaterialTheme.shapes.medium
             )
         },
         snackbarHost = { SnackbarHost(snackBarHostState) },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.background
     ) { contentPadding ->
         if (tags.isEmpty()) {
             Box(
@@ -143,22 +153,33 @@ fun TagManagerPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = "🏷️",
-                        style = MaterialTheme.typography.displayMedium
-                    )
+                    Surface(
+                        modifier = Modifier.size(64.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = "No tags yet",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Create a tag to start organizing your notes.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -166,20 +187,23 @@ fun TagManagerPage(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(contentPadding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp)
+                    .padding(top = contentPadding.calculateTopPadding()),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 96.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(items = tags, key = { it.id }) { tag ->
-                    TagListItem(
-                        tag = tag,
-                        onEdit = { editingTag = tag },
-                        onDelete = { deletingTag = tag }
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        thickness = 0.5.dp
-                    )
+                    Box(modifier = Modifier.animateItem()) {
+                        TagListItem(
+                            tag = tag,
+                            onEdit = { editingTag = tag },
+                            onDelete = { deletingTag = tag }
+                        )
+                    }
                 }
             }
         }
@@ -220,6 +244,7 @@ fun TagManagerPage(
     deletingTag?.let { tag ->
         TextDialog(
             isOpened = true,
+            isDestructive = true,
             title = "Delete Tag",
             description = "Delete \"${tag.name}\"? Notes with this tag will become uncategorized.",
             onDismissCallback = { deletingTag = null },
@@ -241,42 +266,63 @@ private fun TagListItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        TagChip(tag = tag, modifier = Modifier.weight(1f, fill = false))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TagChip(tag = tag, modifier = Modifier.weight(1f, fill = false))
 
-        Row {
-            IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Edit tag ${tag.name}",
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Delete tag ${tag.name}",
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
+            Row {
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = "Edit tag ${tag.name}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = "Delete tag ${tag.name}",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
 }
 
 @SuppressLint("ViewModelConstructorInComposable")
-@Preview
+@Preview(name = "TagManager Light")
 @Composable
-fun TagManagerPagePreview() {
-    TagManagerPage(
-        navHostController = rememberNavController(),
-        viewModel = TagManagerMockVM()
-    )
+fun TagManagerPageLightPreview() {
+    VentNotePreviewTheme(darkTheme = false) {
+        TagManagerPage(
+            navHostController = rememberNavController(),
+            viewModel = TagManagerMockVM()
+        )
+    }
+}
+
+@SuppressLint("ViewModelConstructorInComposable")
+@Preview(name = "TagManager Dark")
+@Composable
+fun TagManagerPageDarkPreview() {
+    VentNotePreviewTheme(darkTheme = true) {
+        TagManagerPage(
+            navHostController = rememberNavController(),
+            viewModel = TagManagerMockVM()
+        )
+    }
 }

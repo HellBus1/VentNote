@@ -9,11 +9,16 @@ import com.digiventure.ventnote.commons.ColorSchemeName
 import com.digiventure.ventnote.commons.Constants.EMPTY_STRING
 import com.digiventure.ventnote.ui.ColorSchemeChoice
 
-class ThemeMockVM: ViewModel(), ThemeBaseVM {
-    override val currentColorScheme: MutableState<ColorScheme> = mutableStateOf(ColorSchemeChoice.getColorScheme(
-        ColorSchemeName.DARK_MODE, ColorPalletName.PURPLE
-    ))
-    override val currentColorSchemeName: MutableState<String> = mutableStateOf(EMPTY_STRING)
+class ThemeMockVM(
+    isDark: Boolean = false,
+    pallet: String = ColorPalletName.PURPLE
+): ViewModel(), ThemeBaseVM {
+    private val schemeName = if (isDark) ColorSchemeName.DARK_MODE else ColorSchemeName.LIGHT_MODE
+    override val currentColorScheme: MutableState<ColorScheme> = mutableStateOf(
+        ColorSchemeChoice.getColorScheme(schemeName, pallet)
+    )
+    override val currentColorSchemeName: MutableState<String> = mutableStateOf(schemeName)
+    override val currentColorPalletName: MutableState<String> = mutableStateOf(pallet)
 
     override fun updateColorPallet(colorPallet: String) {
 
