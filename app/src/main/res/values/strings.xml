@@ -123,4 +123,8 @@
     <string name="delete_icon">Delete Icon</string>
 
     <string name="web_client_id">WEB_CLIENT_ID</string>
+
+    <!--  App Widgets  -->
+    <string name="widget_recent_notes_label">Recent Notes</string>
+    <string name="widget_recent_notes_description">Quickly browse your latest and pinned notes from the home screen</string>
 </resources>

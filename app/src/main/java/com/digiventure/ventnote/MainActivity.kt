@@ -95,10 +95,12 @@ class MainActivity : ComponentActivity() {
                         val actionCreate = intent.getBooleanExtra("action_create", false)
 
                         if (noteId != null) {
+                            if (drawerState.isOpen) drawerState.close()
                             navigationActions.navigateToDetailPage(noteId.toInt())
                             clearIntent()
                             currentIntent = null
                         } else if (actionCreate) {
+                            if (drawerState.isOpen) drawerState.close()
                             navigationActions.navigateToCreatePage()
                             clearIntent()
                             currentIntent = null

@@ -1,6 +1,6 @@
-# Feature Specification: Launcher App Widget
+# Feature Specification: Launcher App Widget (Jetpack Glance)
 
-VentNote provides an Android home screen widget allowing users to view recent notes at a glance and jump directly into note editing without launching the full application first.
+VentNote provides a Material 3 **Recent Notes** home screen widget powered by **Jetpack Glance (`1.2.0`)**, unified with VentNote's 4 curated palettes and Light/Dark mode settings. Users can browse their pinned and latest notes directly on the launcher, tap any row to open `NoteDetailPage`, or tap `+` to jump straight into `NoteCreationPage`.
 
 ---
 
@@ -8,72 +8,57 @@ VentNote provides an Android home screen widget allowing users to view recent no
 
 ```mermaid
 flowchart TD
-    subgraph Trigger_Points["Event Trigger Points (App Lifecycle)"]
-        Create[Note Created]
-        Update[Note Edited / Pinned]
-        Delete[Note Deleted / Batch Deleted]
-        Restore[Google Drive Restored]
+    subgraph Trigger_Points["Event Trigger Points"]
+        NoteOps["Note Create / Edit / Pin / Delete"]
+        TagOps["Tag Create / Update / Delete / Assign"]
+        ThemeOps["ThemeVM Palette or Dark Mode Toggle"]
+        DriveOps["Google Drive Restore"]
     end
 
-    subgraph Refresher["Widget Invalidation Mechanism"]
-        RefresherService["WidgetRefresher.refresh(app)"]
+    subgraph Refresher["Reactive Widget Invalidation"]
+        WidgetRefresher["NoteWidgetRefresher.refresh(context)"]
     end
 
-    subgraph Android_OS["Android OS System Services"]
-        AppWidgetMgr["AppWidgetManager"]
-        Provider["NoteWidgetProvider (AppWidgetProvider)"]
-        Service["NoteWidgetService (RemoteViewsService)"]
-        Factory["NoteWidgetFactory (RemoteViewsFactory)"]
+    subgraph Glance_Widget["Jetpack Glance Widget (1.2.0)"]
+        ListWidget["NotesListGlanceWidget + NoteWidgetProvider"]
+        WidgetTheme["VentNoteGlanceTheme (ColorSchemeChoice)"]
+        CompatBuilder["WidgetRemoteViewsBuilder (API 24-32 OEM-safe)"]
     end
 
-    subgraph Storage["Data Persistence"]
-        RoomDB[("Room SQLite DB")]
+    subgraph Data_Sources["Offline-First Data Layer"]
+        Loader["NoteWidgetDataLoader"]
+        RoomDB[("Room SQLite (NoteDAO)")]
+        DataStore["NoteDataStore (COLOR_SCHEME, COLOR_PALLET)"]
     end
 
-    Create --> RefresherService
-    Update --> RefresherService
-    Delete --> RefresherService
-    Restore --> RefresherService
+    NoteOps --> WidgetRefresher
+    TagOps --> WidgetRefresher
+    ThemeOps --> WidgetRefresher
+    DriveOps --> WidgetRefresher
 
-    RefresherService -- "notifyAppWidgetViewDataChanged" --> AppWidgetMgr
-    AppWidgetMgr --> Provider
-    Provider --> Service
-    Service --> Factory
-    Factory -- "Query latest notes" --> RoomDB
-    Factory -- "Construct RemoteViews" --> AppWidgetMgr
-    AppWidgetMgr --> HomeScreen["Launcher Home Screen Widget Re-rendered"]
+    WidgetRefresher -- "updateAllWidgets(context)" --> ListWidget
+    ListWidget --> Loader
+    Loader --> RoomDB
+    Loader --> DataStore
+    ListWidget --> WidgetTheme
+    ListWidget -. "API 24-32 direct AppWidgetManager" .-> CompatBuilder
 ```
 
 ---
 
 ## 2. Key Components
 
-### 2.1 Provider (`NoteWidgetProvider.kt`)
-Subclasses `AppWidgetProvider` and acts as the broadcast receiver handling `APPWIDGET_UPDATE` intents:
-* Configures the widget layout (`layout/note_widget.xml`).
-* Sets up a pending intent template for collection items, allowing tapping any individual note in the widget list to deep-link directly into `NoteDetailPage`.
-* Configures the header button to launch `NoteCreationPage` for instantaneous note taking.
+### 2.1 Recent Notes Widget (`NotesListGlanceWidget.kt` & `NoteWidgetProvider.kt`)
+* **Seamless 1.4.0 Upgrade:** `NoteWidgetProvider` keeps its original class name in `AndroidManifest.xml` while extending `GlanceAppWidgetReceiver`, upgrading previously placed home screen widgets in place.
+* **Content & Ordering:** Displays up to 20 notes ordered by `is_pinned DESC, created_at DESC`, with pure-Kotlin markdown stripping via `MarkdownParser.parseToAnnotatedString(...).text` and `@string/untitled` fallback for blank titles.
+* **Actions:**
+  * Header `+` button launches `MainActivity` with `action_create = true` (`NoteCreationPage`).
+  * Each note row launches `MainActivity` with `noteId` extra (`NoteDetailPage`).
+* **Previews:** Supports `providePreview()` on Android 15+ (API 35+) and `android:previewLayout="@layout/recent_notes_widget_preview"` on API 31–34.
 
-### 2.2 RemoteViews Service & Factory (`NoteWidgetService.kt` & `NoteWidgetFactory.kt`)
-* **`NoteWidgetFactory`** implements `RemoteViewsService.RemoteViewsFactory`.
-* In `onDataSetChanged()`, it queries the latest notes directly from Room SQLite using `databaseProxy.dao().getSyncNotes()`.
-* Formats note titles (falling back to `@string/untitled`) and markdown snippet text via `MarkdownToSpannable.convert(...)` into `RemoteViews` item views (`layout/note_widget_item.xml`).
+### 2.2 Cross-API & OEM Compatibility (`WidgetRemoteViewsBuilder.kt`)
+* On **API 33+ (Android 13+)**, `NoteWidgetProvider` delegates to `NotesListGlanceWidget`, which renders pure Glance composables (`NotesListWidgetContent` with `LazyColumn`) via `RemoteViews.addChildView` without reusing `ViewStub` IDs.
+* On **API 24–32**, `NoteWidgetProvider` pushes top-level flat, zero-`ViewStub` `RemoteViews` (`WidgetRemoteViewsBuilder.buildRecentNotesRemoteViews(...)` backed by `widget_recent_notes_layout.xml`, `widget_recent_note_row.xml`, and `RemoteViewsCompat.setRemoteAdapter(...)`) directly to `AppWidgetManager`. Keeping the `RemoteViews` at the top level of the `AppWidgetHostView` guarantees `SetRemoteViewsAdapterIntent` binds cleanly on Android 7–11 (API 24–30), avoids OEM `ViewStub` ID deduplication bugs (such as Transsion XOS Android 11), and renders smooth 20dp/14dp rounded corners pre-API 31.
 
-### 2.3 Automatic Invalidation (`WidgetRefresher.kt`)
-The widget must never display stale data. `WidgetRefresher.kt` defines a Hilt-bound interface (`NoteWidgetRefresher`) delegating to `NoteWidgetProvider.refreshWidgets(context)`:
-
-```kotlin
-interface WidgetRefresher {
-    fun refresh(context: Context)
-}
-
-class NoteWidgetRefresher @Inject constructor() : WidgetRefresher {
-    override fun refresh(context: Context) {
-        NoteWidgetProvider.refreshWidgets(context)
-    }
-}
-```
-
-`NoteWidgetProvider.refreshWidgets(context)` resolves active widget IDs and notifies `AppWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list)`.
-
-Whenever notes are created, modified, pinned, deleted, or restored from Google Drive — or when tags or theme preferences are updated — `WidgetRefresher.refresh(app)` is immediately dispatched, ensuring the launcher widget stays in lockstep with the app database and settings.
+### 2.3 Unified Material 3 Theme (`VentNoteWidgetTheme.kt`)
+* `VentNoteWidgetColors.from(WidgetThemeConfig)` maps `NoteDataStore`'s `COLOR_SCHEME` and `COLOR_PALLET` directly through `ColorSchemeChoice.getColorScheme()`, keeping the widget synchronized with VentNote's 4 curated palettes and Warm Paper / Warm Charcoal tonal surfaces.

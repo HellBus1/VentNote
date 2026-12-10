@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorWidgetBackground">#f2f5fa</color>
-    <color name="colorWidgetItemBackground">#FFFFFF</color>
-    <color name="colorWidgetTextPrimary">#484b51</color>
-    <color name="colorWidgetTextSecondary">#777777</color>
-    <color name="colorWidgetHeader">#2559bd</color>
+    <color name="colorWidgetBackground">#F8F9FA</color>
+    <color name="colorWidgetItemBackground">#F3F4F6</color>
+    <color name="colorWidgetHeaderSurface">#ECEEF2</color>
+    <color name="colorWidgetChipBackground">#E5E8EE</color>
+    <color name="colorWidgetTextPrimary">#1A1C1E</color>
+    <color name="colorWidgetTextSecondary">#5A5F69</color>
+    <color name="colorWidgetHeader">#5E479E</color>
     <color name="colorWidgetHeaderText">#FFFFFF</color>
+    <color name="colorWidgetPrimaryContainer">#E8DEF8</color>
+    <color name="colorWidgetOnPrimaryContainer">#21005D</color>
 </resources>
