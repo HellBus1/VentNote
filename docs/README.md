@@ -19,7 +19,7 @@ The documentation follows the [Diátaxis Framework](https://diataxis.fr/) and is
 * **[Tags & Category System](features/tag_category_system.md)**: Tag Manager lifecycle, 12-color curated palette, case-insensitive duplicate prevention, home screen TagChipBar filter, and the hard constraint of maximum 3 tags per note.
 * **[Google Drive Backup & Restore](features/google_drive_backup_restore.md)**: OAuth2 Google Sign-In, hidden `appDataFolder` storage, dual-format JSON restore (v1 wrapper vs. v0 legacy array), timestamp preservation guarantee, and automatic cleanup of older snapshots.
 * **[App Customization, Color & Theme Rules](features/app_customization_and_theming.md)**: 5-tier tonal surface hierarchy, 4 curated Material 3 color palettes (Light/Dark), typography & shape scales, edge-to-edge rules, strict color guardrails, developer usage recipes, and Navigation Drawer structure.
-* **[Launcher App Widget](features/app_widget.md)**: Android AppWidget provider, RemoteViews factory, and reactive refresh triggers via `WidgetRefresher`.
+* **[Launcher App Widget](features/app_widget.md)**: Material 3 Recent Notes home screen widget powered by Jetpack Glance `1.2.0` (API 33+) and top-level `RemoteViews` + `RemoteViewsCompat` (API 24–32), with live theme sync and reactive refresh via `WidgetRefresher`.
 
 ### 3. Manual QA Testing & Verification
 * **[Comprehensive QA Test Matrix](manual_testing/qa_flow_matrix.md)**: Production-grade manual test matrix spanning 10 feature areas with Test IDs, preconditions, step-by-step procedures, expected outcomes, and edge-case verifications.
