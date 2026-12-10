@@ -221,7 +221,7 @@ open class BackupPageVM @Inject constructor(
     }
 
     /**
-     * Cleans up old backup files, keeping only the last 5 most recent backups.
+     * Cleans up old backup files, keeping only the last 10 most recent backups.
      * This prevents unlimited growth of backup files in Google Drive.
      */
     private suspend fun cleanupOldBackups(drive: Drive?) {
@@ -231,15 +231,15 @@ open class BackupPageVM @Inject constructor(
             repository.getBackupFileList(drive).collect { result ->
                 if (result.isSuccess) {
                     val backupFiles = result.getOrNull() ?: emptyList()
-                    
-                    // Keep only last 5 backups
+
+                    // Keep only last 10 backups
                     val maxBackups = 10
-                    
+
                     if (backupFiles.size > maxBackups) {
                         // Sort by creation time (newest first)
                         val sortedFiles = backupFiles.sortedByDescending { it.createdTime?.value ?: 0L }
-                        
-                        // Get files to delete (all except the first 5)
+
+                        // Get files to delete (all except the first 10)
                         val filesToDelete = sortedFiles.drop(maxBackups)
                         
                         // Delete old backup files

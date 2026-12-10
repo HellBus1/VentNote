@@ -1,14 +1,21 @@
 package com.digiventure.ventnote.ui.theme.components
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.platform.LocalView
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.digiventure.ventnote.commons.ColorSchemeName
 import com.digiventure.ventnote.ui.theme.viewmodel.ThemeBaseVM
 import com.digiventure.ventnote.ui.theme.viewmodel.ThemeVM
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
 @Composable
 fun VentNoteTheme(
@@ -17,18 +24,27 @@ fun VentNoteTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme by themeVM.currentColorScheme
+    val currentColorSchemeName by themeVM.currentColorSchemeName
+    val isDarkTheme = if (currentColorSchemeName.isNotEmpty()) {
+        currentColorSchemeName == ColorSchemeName.DARK_MODE
+    } else {
+        darkTheme
+    }
 
-    // Update system UI based on the theme from ViewModel
-    val systemUiController = rememberSystemUiController()
-    LaunchedEffect(colorScheme, darkTheme) {
-        systemUiController.setStatusBarColor(
-            darkIcons = !darkTheme,
-            color = colorScheme.primary
-        )
-        systemUiController.setSystemBarsColor(
-            darkIcons = !darkTheme,
-            color = colorScheme.primary
-        )
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val activity = view.context.findComponentActivity() ?: return@SideEffect
+            val barStyle = if (isDarkTheme) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            }
+            activity.enableEdgeToEdge(
+                statusBarStyle = barStyle,
+                navigationBarStyle = barStyle
+            )
+        }
     }
 
     MaterialTheme(
@@ -37,4 +53,10 @@ fun VentNoteTheme(
         shapes = Shapes,
         content = content
     )
+}
+
+private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findComponentActivity()
+    else -> null
 }

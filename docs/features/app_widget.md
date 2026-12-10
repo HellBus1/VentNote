@@ -57,20 +57,23 @@ Subclasses `AppWidgetProvider` and acts as the broadcast receiver handling `APPW
 ### 2.2 RemoteViews Service & Factory (`NoteWidgetService.kt` & `NoteWidgetFactory.kt`)
 * **`NoteWidgetFactory`** implements `RemoteViewsService.RemoteViewsFactory`.
 * In `onDataSetChanged()`, it queries the latest notes directly from Room SQLite using `databaseProxy.dao().getSyncNotes()`.
-* Formats note titles, snippet text, and timestamps into `RemoteViews` item views.
+* Formats note titles (falling back to `@string/untitled`) and markdown snippet text via `MarkdownToSpannable.convert(...)` into `RemoteViews` item views (`layout/note_widget_item.xml`).
 
 ### 2.3 Automatic Invalidation (`WidgetRefresher.kt`)
-The widget must never display stale data. `WidgetRefresher.kt` provides an atomic helper function:
+The widget must never display stale data. `WidgetRefresher.kt` defines a Hilt-bound interface (`NoteWidgetRefresher`) delegating to `NoteWidgetProvider.refreshWidgets(context)`:
 
 ```kotlin
-class WidgetRefresher @Inject constructor() {
-    fun refresh(context: Context) {
-        val appWidgetManager = AppWidgetManager.getInstance(context)
-        val componentName = ComponentName(context, NoteWidgetProvider::class.java)
-        val appWidgetIds = appWidgetManager.getAppWidgetIds(componentName)
-        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.note_list_view)
+interface WidgetRefresher {
+    fun refresh(context: Context)
+}
+
+class NoteWidgetRefresher @Inject constructor() : WidgetRefresher {
+    override fun refresh(context: Context) {
+        NoteWidgetProvider.refreshWidgets(context)
     }
 }
 ```
 
-Whenever notes are created, modified, deleted, or restored from Google Drive, `WidgetRefresher.refresh(app)` is immediately dispatched, ensuring the launcher widget stays in perfect lockstep with the app database.
+`NoteWidgetProvider.refreshWidgets(context)` resolves active widget IDs and notifies `AppWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list)`.
+
+Whenever notes are created, modified, pinned, deleted, or restored from Google Drive — or when tags or theme preferences are updated — `WidgetRefresher.refresh(app)` is immediately dispatched, ensuring the launcher widget stays in lockstep with the app database and settings.

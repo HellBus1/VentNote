@@ -30,3 +30,4 @@ lint-baseline.xml
 .gemini/
 GEMINI.md
 .codegraph/
+skills-lock.json

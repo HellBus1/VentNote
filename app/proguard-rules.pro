@@ -99,6 +99,11 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
+# Jetpack Glance AppWidget ActionCallbacks (R8 full mode)
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
+
 # Common rules for all Google APIs
 -dontwarn com.google.api.client.extensions.android.**
 -dontwarn com.google.api.client.googleapis.extensions.android.**
