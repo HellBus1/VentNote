@@ -12,6 +12,7 @@ import com.digiventure.ventnote.R
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -36,7 +37,7 @@ class NoteWidgetProvider : GlanceAppWidgetReceiver() {
             super.onUpdate(context, appWidgetManager, appWidgetIds)
         } else {
             val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            widgetScope.launch {
                 try {
                     runCatching { updateLegacyWidgets(context, appWidgetManager, appWidgetIds) }
                 } finally {
@@ -56,7 +57,7 @@ class NoteWidgetProvider : GlanceAppWidgetReceiver() {
             super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
         } else {
             val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            widgetScope.launch {
                 try {
                     runCatching {
                         updateLegacyWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
@@ -71,10 +72,14 @@ class NoteWidgetProvider : GlanceAppWidgetReceiver() {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             super.onDeleted(context, appWidgetIds)
+        } else {
+            runCatching { clearLegacyCompatEntries(context, appWidgetIds) }
         }
     }
 
     companion object {
+        private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
         suspend fun updateAllWidgets(context: Context) {
             val appContext = context.applicationContext ?: context
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -86,9 +91,24 @@ class NoteWidgetProvider : GlanceAppWidgetReceiver() {
 
         fun refreshWidgets(context: Context) {
             val appContext = context.applicationContext ?: context
-            CoroutineScope(Dispatchers.IO).launch {
+            widgetScope.launch {
                 runCatching { updateAllWidgets(appContext) }
             }
+        }
+
+        private fun clearLegacyCompatEntries(context: Context, appWidgetIds: IntArray) {
+            val prefs = context.getSharedPreferences(
+                "androidx.core.widget.prefs.RemoteViewsCompat",
+                Context.MODE_PRIVATE
+            )
+            val editor = prefs.edit()
+            for (id in appWidgetIds) {
+                val prefix = "$id:"
+                prefs.all.keys
+                    .filter { it.startsWith(prefix) || it == id.toString() }
+                    .forEach { editor.remove(it) }
+            }
+            editor.apply()
         }
 
         private suspend fun updateLegacyWidgets(

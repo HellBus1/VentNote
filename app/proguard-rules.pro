@@ -30,8 +30,10 @@
 -keep class * extends com.google.api.client.json.GenericJson { *; }
 -keep class com.google.api.client.util.** { *; }
 
-# Google Drive API Models
--keep class com.google.api.services.drive.model.** { *; }
+# Google Drive API Models (only keep the File/FileList models & Files operations VentNote uses)
+-keep class com.google.api.services.drive.model.File { *; }
+-keep class com.google.api.services.drive.model.File$* { *; }
+-keep class com.google.api.services.drive.model.FileList { *; }
 -keep class com.google.api.services.drive.Drive$Files$** { *; }
 
 -keep class com.google.android.gms.auth.api.signin.GoogleSignInClient {

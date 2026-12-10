@@ -292,18 +292,14 @@ fun NoteCreationPage(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
     )
 
-    // Optimized missing field calculation
-    val emptyNoteText = stringResource(R.string.empty_note_placeholder)
-    val noteBodyText = viewModel.richTextState.toPlainText()
-    val missingFieldName = remember(noteBodyText) {
-        if (noteBodyText.isEmpty()) emptyNoteText else EMPTY_STRING
-    }
-
     if (requiredDialogState.value) {
+        val emptyNoteText = stringResource(R.string.empty_note_placeholder)
+        val noteBodyText = viewModel.richTextState.toPlainText()
+        val missingFieldName = if (noteBodyText.isEmpty()) emptyNoteText else EMPTY_STRING
         TextDialog(
             title = stringResource(R.string.required_title),
             description = stringResource(R.string.required_confirmation_text, missingFieldName),
-            isOpened = requiredDialogState.value,
+            isOpened = true,
             onDismissCallback = { requiredDialogState.value = false },
             onConfirmCallback = { requiredDialogState.value = false },
             modifier = Modifier.semantics { testTag = TestTags.CONFIRMATION_DIALOG })
