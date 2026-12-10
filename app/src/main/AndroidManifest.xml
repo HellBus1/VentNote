@@ -35,7 +35,8 @@
 
         <receiver
             android:name=".feature.widget.NoteWidgetProvider"
-            android:exported="false">
+            android:exported="true"
+            android:label="@string/widget_recent_notes_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -43,10 +44,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/note_widget_info" />
         </receiver>
-
-        <service
-            android:name=".feature.widget.NoteWidgetService"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
 
 </manifest>

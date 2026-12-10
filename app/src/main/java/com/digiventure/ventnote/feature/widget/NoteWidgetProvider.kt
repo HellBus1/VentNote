@@ -1,69 +1,128 @@
 package com.digiventure.ventnote.feature.widget
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.RemoteViews
-import com.digiventure.ventnote.MainActivity
+import android.os.Build
+import android.os.Bundle
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.updateAll
 import com.digiventure.ventnote.R
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
-class NoteWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+/**
+ * Keeps the original receiver class name so existing VentNote 1.4.0 home screen
+ * Recent Notes widgets upgrade seamlessly into the Material 3 widget.
+ *
+ * - API 33+: delegates to Jetpack Glance ([NotesListGlanceWidget]) with responsive sizing
+ *   and generated previews.
+ * - API 24-32: pushes top-level flat [android.widget.RemoteViews] directly to [AppWidgetManager]
+ *   (avoiding both Glance's nested ViewStub reuse on OEM ROMs and AOSP's restriction that
+ *   `SetRemoteViewsAdapterIntent` cannot run inside a nested `AndroidRemoteViews` container).
+ */
+class NoteWidgetProvider : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = NotesListGlanceWidget()
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            super.onUpdate(context, appWidgetManager, appWidgetIds)
+        } else {
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    runCatching { updateLegacyWidgets(context, appWidgetManager, appWidgetIds) }
+                } finally {
+                    pendingResult?.finish()
+                }
+            }
         }
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        } else {
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    runCatching {
+                        updateLegacyWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
+                    }
+                } finally {
+                    pendingResult?.finish()
+                }
+            }
+        }
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            super.onDeleted(context, appWidgetIds)
+        }
     }
 
     companion object {
-        fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
-            val views = RemoteViews(context.packageName, R.layout.note_widget_layout)
-
-            // Set up the intent for the RemoteViewsService
-            val intent = Intent(context, NoteWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+        suspend fun updateAllWidgets(context: Context) {
+            val appContext = context.applicationContext ?: context
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                NotesListGlanceWidget().updateAll(appContext)
+            } else {
+                updateLegacyWidgets(appContext)
             }
-            views.setRemoteAdapter(R.id.widget_list, intent)
-            views.setEmptyView(R.id.widget_list, R.id.widget_empty_view)
-
-            // Set up click template for list items
-            val clickIntent = Intent(context, MainActivity::class.java)
-            val clickPendingIntent = PendingIntent.getActivity(
-                context, 0, clickIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            )
-            views.setPendingIntentTemplate(R.id.widget_list, clickPendingIntent)
-
-            // Set up click intent for Add button
-            val addIntent = Intent(context, MainActivity::class.java).apply {
-                putExtra("action_create", true)
-            }
-            val addPendingIntent = PendingIntent.getActivity(
-                context, 1, addIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_add_button, addPendingIntent)
-
-            appWidgetManager.updateAppWidget(appWidgetId, views)
         }
 
-        /**
-         * Refreshes all active widgets by notifying the AppWidgetManager that the data has changed.
-         * This should be called whenever the note database is modified.
-         */
         fun refreshWidgets(context: Context) {
-            val appWidgetManager = AppWidgetManager.getInstance(context)
-            val componentName = android.content.ComponentName(context, NoteWidgetProvider::class.java)
-            val appWidgetIds = appWidgetManager.getAppWidgetIds(componentName)
-            
-            if (appWidgetIds.isNotEmpty()) {
-                // Notifies the RemoteViewsService (NoteWidgetService) that data has changed
-                // This triggers onDataSetChanged() in NoteWidgetFactory
-                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list)
+            val appContext = context.applicationContext ?: context
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching { updateAllWidgets(appContext) }
+            }
+        }
+
+        private suspend fun updateLegacyWidgets(
+            context: Context,
+            appWidgetManager: AppWidgetManager = AppWidgetManager.getInstance(context),
+            specificIds: IntArray? = null
+        ) {
+            val appContext = context.applicationContext ?: context
+            val widgetIds = specificIds
+                ?: appWidgetManager.getAppWidgetIds(
+                    ComponentName(appContext, NoteWidgetProvider::class.java)
+                )
+            if (widgetIds.isEmpty()) return
+
+            val entryPoint = EntryPointAccessors.fromApplication(
+                appContext,
+                WidgetEntryPoint::class.java
+            )
+            val state = entryPoint.noteWidgetDataLoader().loadNotesListState()
+
+            for (appWidgetId in widgetIds) {
+                val rv = WidgetRemoteViewsBuilder.buildRecentNotesRemoteViews(
+                    context = appContext,
+                    appWidgetId = appWidgetId,
+                    state = state
+                )
+                appWidgetManager.updateAppWidget(appWidgetId, rv)
+                if (state.notes.isNotEmpty()) {
+                    @Suppress("DEPRECATION")
+                    appWidgetManager.notifyAppWidgetViewDataChanged(
+                        appWidgetId,
+                        R.id.recent_notes_list
+                    )
+                }
             }
         }
     }

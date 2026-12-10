@@ -26,6 +26,9 @@ interface NoteDAO {
     @Query("SELECT * FROM note_table ORDER BY is_pinned DESC, created_at DESC")
     fun getSyncNotes(): List<NoteModel>
 
+    @Query("SELECT * FROM note_table ORDER BY is_pinned DESC, created_at DESC LIMIT :limit")
+    fun observeRecentNotes(limit: Int = 20): Flow<List<NoteModel>>
+
     /**
      * Get all notes filtered by a specific tag, respecting sort/order preferences.
      */
