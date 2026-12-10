@@ -147,7 +147,9 @@ fun NotesItem(
         MarkdownParser.parseToAnnotatedString(titleText)
     }
     val parsedNote = remember(data.note) {
-        MarkdownParser.parseToAnnotatedString(data.note)
+        // Cards show at most 3-6 lines; cap preview parsing so multi-KB notes never drop frames on scroll
+        val previewSource = if (data.note.length > 400) data.note.take(400) else data.note
+        MarkdownParser.parseToAnnotatedString(previewSource)
     }
     val formattedDate = remember(data.updatedAt) {
         DateUtil.formatNoteDate(data.updatedAt)

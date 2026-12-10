@@ -249,8 +249,14 @@ fun NoteDetailPage(
         }
     }
 
+    // Debounce modal loading dialog so opening a local Room note never flashes a dim scrim
     LaunchedEffect(loadingState) {
-        openLoadingDialog.value = loadingState == true
+        if (loadingState == true) {
+            kotlinx.coroutines.delay(250)
+            openLoadingDialog.value = true
+        } else {
+            openLoadingDialog.value = false
+        }
     }
 
     // Scroll behavior setup
@@ -422,20 +428,14 @@ fun NoteDetailPage(
     )
 
     // Dialogs
-    val notePlaceholderText = stringResource(R.string.empty_note_placeholder)
-
-    val noteBodyText = viewModel.richTextState.toPlainText()
-    val missingFieldName = remember(
-        noteBodyText
-    ) {
-        if (noteBodyText.isEmpty()) notePlaceholderText else EMPTY_STRING
-    }
-
     if (requiredDialogState.value) {
+        val notePlaceholderText = stringResource(R.string.empty_note_placeholder)
+        val noteBodyText = viewModel.richTextState.toPlainText()
+        val missingFieldName = if (noteBodyText.isEmpty()) notePlaceholderText else EMPTY_STRING
         TextDialog(
             title = stringResource(R.string.required_title),
             description = stringResource(R.string.required_confirmation_text, missingFieldName),
-            isOpened = requiredDialogState.value,
+            isOpened = true,
             onDismissCallback = { requiredDialogState.value = false },
             onConfirmCallback = { requiredDialogState.value = false },
             modifier = Modifier.semantics { testTag = TestTags.CONFIRMATION_DIALOG }

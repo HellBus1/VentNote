@@ -122,12 +122,14 @@ fun NotesPage(
     val noteTagsMap = noteTagsMapState ?: emptyMap()
     val currentViewMode = viewModel.noteViewMode.value
 
-    // Debounced search query
-    var debouncedSearchQuery by remember { mutableStateOf("") }
+    // Debounced search query (initialized from current query so returning from detail never flashes unfiltered notes)
+    var debouncedSearchQuery by remember { mutableStateOf(searchQuery) }
 
     LaunchedEffect(searchQuery) {
-        kotlinx.coroutines.delay(300)
-        debouncedSearchQuery = searchQuery
+        if (debouncedSearchQuery != searchQuery) {
+            kotlinx.coroutines.delay(300)
+            debouncedSearchQuery = searchQuery
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -145,6 +147,10 @@ fun NotesPage(
                 }
             }
         }
+    }
+
+    val markedNoteIds by remember {
+        derivedStateOf { markedNoteList.mapTo(HashSet()) { it.id } }
     }
 
     val isFabExpanded by remember(currentViewMode) {
@@ -180,11 +186,14 @@ fun NotesPage(
         }
     }
 
+    // Debounce modal loading dialog so fast local Room queries (category switches,
+    // pin toggles, returning from detail) never flash a dim scrim across the screen.
     LaunchedEffect(loadingState) {
-        if (loadingState == false) {
-            showLoadingDialog = false
-        } else if (filteredNotes.isNotEmpty()) {
+        if (loadingState == true && filteredNotes.isNotEmpty()) {
+            kotlinx.coroutines.delay(250)
             showLoadingDialog = true
+        } else {
+            showLoadingDialog = false
         }
     }
 
@@ -372,7 +381,7 @@ fun NotesPage(
                                     }
                                 }
 
-                                if (filteredNotes.isEmpty() && loadingState != true) {
+                                if (filteredNotes.isEmpty() && noteListState != null) {
                                     item(key = "empty_state", span = StaggeredGridItemSpan.FullLine) {
                                         EmptyNotesState(isFiltered = isFilteredEmpty)
                                     }
@@ -387,7 +396,7 @@ fun NotesPage(
                                         Box(modifier = Modifier.animateItem()) {
                                             NotesItem(
                                                 isMarking = isMarking,
-                                                isMarked = note in markedNoteList,
+                                                isMarked = note.id in markedNoteIds,
                                                 data = note,
                                                 tags = noteTags,
                                                 noteViewMode = mode,
@@ -442,7 +451,7 @@ fun NotesPage(
                                     }
                                 }
 
-                                if (filteredNotes.isEmpty() && loadingState != true) {
+                                if (filteredNotes.isEmpty() && noteListState != null) {
                                     item(key = "empty_state") {
                                         EmptyNotesState(isFiltered = isFilteredEmpty)
                                     }
@@ -462,7 +471,7 @@ fun NotesPage(
                                             }
                                             NotesItem(
                                                 isMarking = isMarking,
-                                                isMarked = note in markedNoteList,
+                                                isMarked = note.id in markedNoteIds,
                                                 data = note,
                                                 tags = noteTags,
                                                 noteViewMode = mode,

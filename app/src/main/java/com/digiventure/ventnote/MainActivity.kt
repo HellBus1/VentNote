@@ -48,6 +48,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     private lateinit var installStateUpdatedListener: InstallStateUpdatedListener
     private lateinit var appUpdateManager: AppUpdateManager
+    private var isUpdateListenerRegistered = false
     private var isDialogShowed = false
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
     private var currentIntent by mutableStateOf<Intent?>(null)
@@ -166,8 +167,22 @@ class MainActivity : ComponentActivity() {
             if (installState.installStatus() == InstallStatus.DOWNLOADED) {
                 showDialogForCompleteUpdate()
             } else if (installState.installStatus() == InstallStatus.INSTALLED) {
-                appUpdateManager.unregisterListener(installStateUpdatedListener)
+                unregisterUpdateListener()
             }
+        }
+    }
+
+    private fun registerUpdateListener() {
+        if (!isUpdateListenerRegistered) {
+            appUpdateManager.registerListener(installStateUpdatedListener)
+            isUpdateListenerRegistered = true
+        }
+    }
+
+    private fun unregisterUpdateListener() {
+        if (isUpdateListenerRegistered) {
+            appUpdateManager.unregisterListener(installStateUpdatedListener)
+            isUpdateListenerRegistered = false
         }
     }
 
@@ -176,7 +191,7 @@ class MainActivity : ComponentActivity() {
      * 1. Before starting an update, register a listener for updates.
      */
     private fun checkUpdate(isManual: Boolean = false) {
-        appUpdateManager.registerListener(installStateUpdatedListener)
+        registerUpdateListener()
         val appUpdateInfoTask = appUpdateManager.appUpdateInfo
         appUpdateInfoTask.addOnSuccessListener { appUpdateInfo ->
             if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) {
@@ -237,6 +252,11 @@ class MainActivity : ComponentActivity() {
 
     private fun showDialogForCompleteUpdate() {
         isDialogShowed = true
+    }
+
+    override fun onDestroy() {
+        unregisterUpdateListener()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

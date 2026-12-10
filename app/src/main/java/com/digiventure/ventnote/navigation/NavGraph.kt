@@ -33,18 +33,19 @@ fun NavGraph(navHostController: NavHostController, openDrawer: () -> Unit) {
         startDestination = Route.NotesPage.routeName,
         enterTransition = {
             fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
-                slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 16 }
+                slideInHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { it / 12 }
         },
         exitTransition = {
-            fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            fadeOut(animationSpec = tween(240, easing = FastOutSlowInEasing), targetAlpha = 0.92f) +
+                slideOutHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { -it / 16 }
         },
         popEnterTransition = {
-            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                slideInHorizontally(animationSpec = tween(200, easing = FastOutSlowInEasing)) { -it / 20 }
+            fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing), initialAlpha = 0.92f) +
+                slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { -it / 16 }
         },
         popExitTransition = {
-            fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
-                slideOutHorizontally(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 16 }
+            fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 12 }
         }
     ) {
         composable(Route.NotesPage.routeName) {
