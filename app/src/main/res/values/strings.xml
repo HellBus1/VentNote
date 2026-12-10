@@ -49,9 +49,9 @@
     <string name="refresh">Refresh</string>
 
     <!--  TextField placeholder  -->
-    <string name="search_textField">Input title here</string>
-    <string name="title_textField_input">Insert title</string>
-    <string name="body_textField_input">Insert note</string>
+    <string name="search_textField">Search notes</string>
+    <string name="title_textField_input">Title</string>
+    <string name="body_textField_input">Start writing…</string>
     <string name="empty_note_title_placeholder">Title</string>
     <string name="empty_note_placeholder">Note</string>
 
@@ -73,6 +73,12 @@
     <string name="cancel">Cancel</string>
     <string name="no_backup_found">No backups found</string>
     <string name="no_notes_found">No notes found</string>
+    <string name="no_notes_yet_title">Your notebook is empty</string>
+    <string name="no_notes_yet_subtitle">Tap Add to capture your first thought or checklist.</string>
+    <string name="no_matching_notes_title">No matching notes</string>
+    <string name="no_matching_notes_subtitle">Try a different search term or clear your tag filter.</string>
+    <string name="all_tags">All</string>
+    <string name="tags_label">Tags</string>
     <string name="create_your_first_backup">Create your first backup using the backup button</string>
     <string name="failed_to_load_backups">Failed to load backups</string>
     <string name="sign_in_to_access_backup">Sign in to access backups</string>

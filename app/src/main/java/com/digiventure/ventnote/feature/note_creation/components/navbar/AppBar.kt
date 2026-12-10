@@ -22,27 +22,33 @@ import com.digiventure.ventnote.components.navbar.TopNavBarIcon
 @Composable
 fun NoteCreationAppBar(
     onBackPressed: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior) {
-
+    scrollBehavior: TopAppBarScrollBehavior
+) {
     CenterAlignedTopAppBar(
         title = {
             Text(
                 text = stringResource(id = R.string.add_new_note),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.SemiBold
-                ),
+                )
             )
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         navigationIcon = {
-            TopNavBarIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back_nav_icon), Modifier.semantics { testTag = TestTags.BACK_ICON_BUTTON }) {
+            TopNavBarIcon(
+                image = Icons.AutoMirrored.Rounded.ArrowBack,
+                description = stringResource(R.string.back_nav_icon),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { testTag = TestTags.BACK_ICON_BUTTON }
+            ) {
                 onBackPressed()
             }
         },
         scrollBehavior = scrollBehavior,
-        modifier = Modifier.semantics { testTag = TestTags.TOP_APPBAR },
+        modifier = Modifier.semantics { testTag = TestTags.TOP_APPBAR }
     )
 }

@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.material3.Surface
+import com.digiventure.ventnote.ui.theme.components.VentNotePreviewTheme
 import com.digiventure.ventnote.R
 import com.digiventure.ventnote.commons.TestTags
 import com.digiventure.ventnote.components.dialog.LoadingDialog
@@ -222,6 +224,7 @@ fun BackupPage(
     if (deleteConfirmationDialogState.value) {
         TextDialog(
             isOpened = deleteConfirmationDialogState.value,
+            isDestructive = true,
             onDismissCallback = { deleteConfirmationDialogState.value = false },
             onConfirmCallback = {
                 val selectedId = deleteDataIdState.value
@@ -270,14 +273,10 @@ private fun SignedOutStateContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Card(
-            modifier = Modifier
-                .size(100.dp)
-                .padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
-            shape = MaterialTheme.shapes.extraLarge
+        Surface(
+            modifier = Modifier.size(80.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = CircleShape
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -286,11 +285,13 @@ private fun SignedOutStateContent(
                 Icon(
                     imageVector = Icons.Rounded.Lock,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(36.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = stringResource(R.string.sign_in_to_access_backup),
@@ -319,12 +320,26 @@ private fun SignedOutStateContent(
     }
 }
 
-@Preview(device = "id:pixel_xl")
+@Preview(name = "BackupPage Light")
 @Composable
-fun BackupPagePreview() {
-    BackupPage(
-        navHostController = rememberNavController(),
-        authViewModel = AuthMockVM(),
-        backupPageVM = BackupPageMockVM()
-    )
+fun BackupPageLightPreview() {
+    VentNotePreviewTheme(darkTheme = false) {
+        BackupPage(
+            navHostController = rememberNavController(),
+            authViewModel = AuthMockVM(),
+            backupPageVM = BackupPageMockVM()
+        )
+    }
+}
+
+@Preview(name = "BackupPage Dark")
+@Composable
+fun BackupPageDarkPreview() {
+    VentNotePreviewTheme(darkTheme = true) {
+        BackupPage(
+            navHostController = rememberNavController(),
+            authViewModel = AuthMockVM(),
+            backupPageVM = BackupPageMockVM()
+        )
+    }
 }

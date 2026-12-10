@@ -25,8 +25,10 @@ class ThemeVM @Inject constructor(
 ) : ViewModel(), ThemeBaseVM {
     private val _currentColorScheme = mutableStateOf(getDefaultColorScheme())
     private val _currentColorSchemeName = mutableStateOf(getDefaultColorSchemeName())
+    private val _currentColorPalletName = mutableStateOf(ColorPalletName.PURPLE)
     override val currentColorScheme: MutableState<ColorScheme> = _currentColorScheme
     override val currentColorSchemeName: MutableState<String> = _currentColorSchemeName
+    override val currentColorPalletName: MutableState<String> = _currentColorPalletName
 
     // Flows for observing datastore changes
     private val colorSchemePreferenceFlow = dataStore.getStringData(Constants.COLOR_SCHEME)
@@ -52,12 +54,14 @@ class ThemeVM @Inject constructor(
                     dataStore.setStringData(Constants.COLOR_PALLET, effectivePalletName)
                 }
 
-                effectiveSchemeName to ColorSchemeChoice.getColorScheme(
+                Triple(
                     effectiveSchemeName,
-                    effectivePalletName
+                    effectivePalletName,
+                    ColorSchemeChoice.getColorScheme(effectiveSchemeName, effectivePalletName)
                 )
-            }.collect { (schemeName, newScheme) ->
+            }.collect { (schemeName, palletName, newScheme) ->
                 _currentColorSchemeName.value = schemeName
+                _currentColorPalletName.value = palletName
                 _currentColorScheme.value = newScheme
             }
         }
@@ -66,6 +70,7 @@ class ThemeVM @Inject constructor(
     override fun updateColorPallet(colorPallet: String) {
         viewModelScope.launch {
             dataStore.setStringData(Constants.COLOR_PALLET, colorPallet)
+            _currentColorPalletName.value = colorPallet
             refresher.refresh(app)
         }
     }

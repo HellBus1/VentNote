@@ -1,46 +1,42 @@
 package com.digiventure.ventnote.feature.notes.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.digiventure.ventnote.data.persistence.TagModel
-import com.digiventure.ventnote.feature.tag_manager.components.TagChip
-import com.digiventure.ventnote.feature.tag_manager.components.parseColor
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.digiventure.ventnote.R
+import com.digiventure.ventnote.data.persistence.TagModel
+import com.digiventure.ventnote.feature.tag_manager.components.TagChip
 
 /**
- * WhatsApp-style horizontal chip bar for filtering notes by tag.
- *
- * @param tags            All available tags.
- * @param selectedTagId   Currently selected tag ID, or null for "All".
- * @param onTagSelected   Callback when a tag chip is tapped. null = "All".
- * @param onAddTag        Callback when the "+" add-tag chip is tapped.
+ * Horizontal tonal chip bar for filtering notes by tag.
  */
 @Composable
 fun TagChipBar(
@@ -48,15 +44,15 @@ fun TagChipBar(
     selectedTagId: Int?,
     onTagSelected: (tagId: Int?) -> Unit,
     onAddTag: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     modifier: Modifier = Modifier
 ) {
     LazyRow(
         modifier = modifier.semantics { testTag = "tag_chip_bar" },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = contentPadding,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // "All" chip
         item(key = "all") {
             AllChip(
                 isSelected = selectedTagId == null,
@@ -64,7 +60,6 @@ fun TagChipBar(
             )
         }
 
-        // One chip per tag
         items(items = tags, key = { it.id }) { tag ->
             TagChip(
                 tag = tag,
@@ -75,7 +70,6 @@ fun TagChipBar(
             )
         }
 
-        // "+" manage-tags chip
         item(key = "add") {
             AddTagChip(onClick = onAddTag)
         }
@@ -84,67 +78,87 @@ fun TagChipBar(
 
 @Composable
 private fun AllChip(isSelected: Boolean, onClick: () -> Unit) {
-    val tintColor = MaterialTheme.colorScheme.primary
-    val chipShape = RoundedCornerShape(50)
-    val bgAlpha = if (isSelected) 0.20f else 0.12f
-    val borderAlpha = if (isSelected) 1f else 0.4f
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = tween(180),
+        label = "all_chip_bg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "all_chip_content"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = tween(180),
+        label = "all_chip_border"
+    )
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        border = BorderStroke(width = 1.dp, color = borderColor),
         modifier = Modifier
-            .clip(chipShape)
-            .background(tintColor.copy(alpha = bgAlpha))
-            .border(
-                width = if (isSelected) 1.5.dp else 1.dp,
-                color = tintColor.copy(alpha = borderAlpha),
-                shape = chipShape
-            )
-            .clickable { onClick() }
-            .padding(start = 12.dp, end = 12.dp, top = 5.dp, bottom = 5.dp)
+            .heightIn(min = 36.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
     ) {
-        Text(
-            text = "All",
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = tintColor,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 12.sp
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.all_tags),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = contentColor,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                )
             )
-        )
+        }
     }
 }
 
 @Composable
 private fun AddTagChip(onClick: () -> Unit) {
-    val tintColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-    val chipShape = RoundedCornerShape(50)
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
-            .clip(chipShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-            .border(
-                width = 1.dp,
-                color = tintColor.copy(alpha = 0.3f),
-                shape = chipShape
-            )
-            .clickable { onClick() }
-            .padding(start = 10.dp, end = 10.dp, top = 5.dp, bottom = 5.dp)
+            .heightIn(min = 36.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = "Manage Tags",
-            modifier = Modifier.size(12.dp),
-            tint = tintColor
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = "Tags",
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = tintColor,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.manage_tags),
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.tags_label),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
+                )
+            )
+        }
     }
 }

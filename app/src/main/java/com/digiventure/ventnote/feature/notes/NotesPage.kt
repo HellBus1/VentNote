@@ -1,22 +1,40 @@
 package com.digiventure.ventnote.feature.notes
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -25,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -47,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -67,6 +88,7 @@ import com.digiventure.ventnote.feature.notes.viewmodel.NotesPageBaseVM
 import com.digiventure.ventnote.feature.notes.viewmodel.NotesPageMockVM
 import com.digiventure.ventnote.feature.notes.viewmodel.NotesPageVM
 import com.digiventure.ventnote.navigation.PageNavigation
+import com.digiventure.ventnote.ui.theme.components.VentNotePreviewTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +101,9 @@ fun NotesPage(
     val focusManager = LocalFocusManager.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var searchBarHeightPx by remember { mutableFloatStateOf(0f) }
+
+    val listState = rememberLazyListState()
+    val staggeredGridState = rememberLazyStaggeredGridState()
 
     val navigationActions = remember(navHostController) {
         PageNavigation(navHostController)
@@ -95,6 +120,7 @@ fun NotesPage(
     val allTags = allTagsState?.getOrNull() ?: emptyList()
     val noteTagsMapState by viewModel.noteTagsMap.observeAsState()
     val noteTagsMap = noteTagsMapState ?: emptyMap()
+    val currentViewMode = viewModel.noteViewMode.value
 
     // Debounced search query
     var debouncedSearchQuery by remember { mutableStateOf("") }
@@ -107,7 +133,6 @@ fun NotesPage(
     val scope = rememberCoroutineScope()
     val snackBarHostState = remember { SnackbarHostState() }
 
-    // Memoized filtered notes — applies text search on the VM's tag-filtered list
     val filteredNotes by remember {
         derivedStateOf {
             val notes = noteListState?.getOrNull() ?: emptyList()
@@ -116,24 +141,32 @@ fun NotesPage(
             } else {
                 notes.filter { note ->
                     note.title.contains(debouncedSearchQuery, ignoreCase = true) ||
-                            note.note.contains(debouncedSearchQuery, ignoreCase = true)
+                        note.note.contains(debouncedSearchQuery, ignoreCase = true)
                 }
             }
         }
     }
 
-    // Dialog states
+    val isFabExpanded by remember(currentViewMode) {
+        derivedStateOf {
+            if (currentViewMode == Constants.VIEW_MODE_STAGGERED) {
+                staggeredGridState.firstVisibleItemIndex == 0 &&
+                    staggeredGridState.firstVisibleItemScrollOffset < 40
+            } else {
+                listState.firstVisibleItemIndex == 0 &&
+                    listState.firstVisibleItemScrollOffset < 40
+            }
+        }
+    }
+
+    val isFilteredEmpty = debouncedSearchQuery.isNotBlank() || selectedTagId != null
+
+    // Dialog & bottom sheet states
     var showLoadingDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-
-    // Bottom sheet states
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
-    val skipPartiallyExpanded by remember { mutableStateOf(false) }
-    val bottomSheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = skipPartiallyExpanded
-    )
+    val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    // Effects
     LaunchedEffect(Unit) {
         viewModel.observeNotes()
     }
@@ -157,7 +190,6 @@ fun NotesPage(
 
     val noteIsDeletedText = stringResource(R.string.note_is_successfully_deleted)
 
-    // Memoized callbacks
     val deleteNoteList = remember {
         {
             scope.launch {
@@ -209,22 +241,24 @@ fun NotesPage(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NotesAppBar(
                 isMarking = isMarking,
                 markedNoteListSize = markedNoteList.size,
-                noteViewMode = viewModel.noteViewMode.value,
+                noteViewMode = currentViewMode,
                 viewModeCallback = {
-                    val nextMode = when (viewModel.noteViewMode.value) {
+                    val nextMode = when (currentViewMode) {
                         Constants.VIEW_MODE_LIST -> Constants.VIEW_MODE_STAGGERED
                         else -> Constants.VIEW_MODE_LIST
                     }
                     viewModel.setNoteViewMode(nextMode)
                 },
-                toggleDrawerCallback = openDrawer,
-                selectAllCallback = {
-                    viewModel.markAllNote(filteredNotes)
+                toggleDrawerCallback = {
+                    focusManager.clearFocus()
+                    openDrawer()
                 },
+                selectAllCallback = { viewModel.markAllNote(filteredNotes) },
                 unSelectAllCallback = viewModel::unMarkAllNote,
                 closeMarkingCallback = viewModel::closeMarkingEvent,
                 sortCallback = { openBottomSheet = true },
@@ -240,14 +274,13 @@ fun NotesPage(
                         viewModel.closeMarkingEvent()
                         navigationActions.navigateToCreatePage()
                     },
-                    modifier = Modifier.semantics {
-                        testTag = TestTags.ADD_NOTE_FAB
-                    },
+                    expanded = isFabExpanded,
+                    modifier = Modifier.semantics { testTag = TestTags.ADD_NOTE_FAB },
                     text = {
                         Text(
                             text = stringResource(R.string.add),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Medium
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold
                             )
                         )
                     },
@@ -259,12 +292,20 @@ fun NotesPage(
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 4.dp,
+                        focusedElevation = 2.dp,
+                        hoveredElevation = 3.dp
+                    ),
                     shape = MaterialTheme.shapes.medium
                 )
             }
         },
         content = { contentPadding ->
+            val topInset = contentPadding.calculateTopPadding()
+            val bottomClearance = contentPadding.calculateBottomPadding() + 96.dp
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -274,150 +315,181 @@ fun NotesPage(
                     ) {
                         focusManager.clearFocus()
                     }
-                    .padding(contentPadding)
+                    .padding(top = topInset)
             ) {
                 val listModifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .semantics { testTag = TestTags.NOTE_RV }
 
-                when (viewModel.noteViewMode.value) {
-                    Constants.VIEW_MODE_STAGGERED -> {
-                        LazyVerticalStaggeredGrid(
-                            columns = StaggeredGridCells.Adaptive(minSize = 140.dp),
-                            modifier = listModifier,
-                            verticalItemSpacing = 16.dp,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)
-                        ) {
-                            // Tag chip bar (full span)
-                            item(key = "tag_chip_bar", span = StaggeredGridItemSpan.FullLine) {
-                                TagChipBar(
-                                    tags = allTags,
-                                    selectedTagId = selectedTagId,
-                                    onTagSelected = { viewModel.selectedTagId.value = it },
-                                    onAddTag = { navigationActions.navigateToTagManagerPage() },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 12.dp, bottom = 4.dp)
+                AnimatedContent(
+                    targetState = currentViewMode,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                    },
+                    label = "view_mode_transition"
+                ) { mode ->
+                    when (mode) {
+                        Constants.VIEW_MODE_STAGGERED -> {
+                            LazyVerticalStaggeredGrid(
+                                columns = StaggeredGridCells.Adaptive(minSize = 168.dp),
+                                state = staggeredGridState,
+                                modifier = listModifier,
+                                verticalItemSpacing = 12.dp,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 8.dp,
+                                    bottom = bottomClearance
                                 )
-                            }
-
-                            item(key = "search_bar", span = StaggeredGridItemSpan.FullLine) {
-                                Box(
-                                    modifier = Modifier
-                                        .onGloballyPositioned { coords ->
-                                            searchBarHeightPx = coords.size.height.toFloat()
-                                            scrollBehavior.state.heightOffsetLimit = -searchBarHeightPx
-                                        }
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp, bottom = 8.dp)
-                                ) {
-                                    SearchBar(
-                                        query = searchQuery,
-                                        onQueryChange = { newQuery ->
-                                            viewModel.searchedTitleText.value = newQuery
-                                        }
+                            ) {
+                                item(key = "tag_chip_bar", span = StaggeredGridItemSpan.FullLine) {
+                                    TagChipBar(
+                                        tags = allTags,
+                                        selectedTagId = selectedTagId,
+                                        onTagSelected = { viewModel.selectedTagId.value = it },
+                                        onAddTag = { navigationActions.navigateToTagManagerPage() },
+                                        contentPadding = PaddingValues(0.dp),
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
-                            }
 
-                            items(
-                                items = filteredNotes,
-                                key = { note -> note.id }
-                            ) { note ->
-                                val noteTags = remember(noteTagsMap, note.id) {
-                                    noteTagsMap[note.id] ?: emptyList()
+                                item(key = "search_bar", span = StaggeredGridItemSpan.FullLine) {
+                                    Box(
+                                        modifier = Modifier
+                                            .onGloballyPositioned { coords ->
+                                                searchBarHeightPx = coords.size.height.toFloat()
+                                                scrollBehavior.state.heightOffsetLimit = -searchBarHeightPx
+                                            }
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp)
+                                    ) {
+                                        SearchBar(
+                                            query = searchQuery,
+                                            onQueryChange = { viewModel.searchedTitleText.value = it }
+                                        )
+                                    }
                                 }
-                                NotesItem(
-                                    isMarking = isMarking,
-                                    isMarked = note in markedNoteList,
-                                    data = note,
-                                    tags = noteTags,
-                                    noteViewMode = viewModel.noteViewMode.value,
-                                    onClick = { onNoteClick(note) },
-                                    onLongClick = { onNoteLongClick(note) },
-                                    onCheckClick = { onNoteCheckClick(note) },
-                                    onPinClick = {
-                                        scope.launch {
-                                            viewModel.toggleNotePin(note.id, !note.isPinned)
+
+                                if (filteredNotes.isEmpty() && loadingState != true) {
+                                    item(key = "empty_state", span = StaggeredGridItemSpan.FullLine) {
+                                        EmptyNotesState(isFiltered = isFilteredEmpty)
+                                    }
+                                } else {
+                                    items(
+                                        items = filteredNotes,
+                                        key = { note -> note.id }
+                                    ) { note ->
+                                        val noteTags = remember(noteTagsMap, note.id) {
+                                            noteTagsMap[note.id] ?: emptyList()
+                                        }
+                                        Box(modifier = Modifier.animateItem()) {
+                                            NotesItem(
+                                                isMarking = isMarking,
+                                                isMarked = note in markedNoteList,
+                                                data = note,
+                                                tags = noteTags,
+                                                noteViewMode = mode,
+                                                onClick = { onNoteClick(note) },
+                                                onLongClick = { onNoteLongClick(note) },
+                                                onCheckClick = { onNoteCheckClick(note) },
+                                                onPinClick = {
+                                                    scope.launch {
+                                                        viewModel.toggleNotePin(note.id, !note.isPinned)
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
-                                )
+                                }
                             }
                         }
-                    }
-                    else -> {
-                        LazyColumn(
-                            modifier = listModifier,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(bottom = 96.dp)
-                        ) {
-                            // Tag chip bar (full width)
-                            item(key = "tag_chip_bar") {
-                                TagChipBar(
-                                    tags = allTags,
-                                    selectedTagId = selectedTagId,
-                                    onTagSelected = { viewModel.selectedTagId.value = it },
-                                    onAddTag = { navigationActions.navigateToTagManagerPage() },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 12.dp, bottom = 4.dp)
-                                )
-                            }
 
-                            item(key = "search_bar") {
-                                Box(
-                                    modifier = Modifier
-                                        .onGloballyPositioned { coords ->
-                                            searchBarHeightPx = coords.size.height.toFloat()
-                                            scrollBehavior.state.heightOffsetLimit = -searchBarHeightPx
-                                        }
-                                        .fillMaxWidth()
-                                        .padding(16.dp, 8.dp, 16.dp, 8.dp)
-                                ) {
-                                    SearchBar(
-                                        query = searchQuery,
-                                        onQueryChange = { newQuery ->
-                                            viewModel.searchedTitleText.value = newQuery
-                                        }
+                        else -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = listModifier,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(top = 8.dp, bottom = bottomClearance)
+                            ) {
+                                item(key = "tag_chip_bar") {
+                                    TagChipBar(
+                                        tags = allTags,
+                                        selectedTagId = selectedTagId,
+                                        onTagSelected = { viewModel.selectedTagId.value = it },
+                                        onAddTag = { navigationActions.navigateToTagManagerPage() },
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
-                            }
 
-                            items(
-                                items = filteredNotes,
-                                key = { note -> note.id }
-                            ) { note ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                        .animateItem()
-                                ) {
-                                    val noteTags = remember(noteTagsMap, note.id) {
-                                        noteTagsMap[note.id] ?: emptyList()
-                                    }
-                                    NotesItem(
-                                        isMarking = isMarking,
-                                        isMarked = note in markedNoteList,
-                                        data = note,
-                                        tags = noteTags,
-                                        noteViewMode = viewModel.noteViewMode.value,
-                                        onClick = { onNoteClick(note) },
-                                        onLongClick = { onNoteLongClick(note) },
-                                        onCheckClick = { onNoteCheckClick(note) },
-                                        onPinClick = {
-                                            scope.launch {
-                                                viewModel.toggleNotePin(note.id, !note.isPinned)
+                                item(key = "search_bar") {
+                                    Box(
+                                        modifier = Modifier
+                                            .onGloballyPositioned { coords ->
+                                                searchBarHeightPx = coords.size.height.toFloat()
+                                                scrollBehavior.state.heightOffsetLimit = -searchBarHeightPx
                                             }
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                            .padding(bottom = 4.dp)
+                                    ) {
+                                        SearchBar(
+                                            query = searchQuery,
+                                            onQueryChange = { viewModel.searchedTitleText.value = it }
+                                        )
+                                    }
+                                }
+
+                                if (filteredNotes.isEmpty() && loadingState != true) {
+                                    item(key = "empty_state") {
+                                        EmptyNotesState(isFiltered = isFilteredEmpty)
+                                    }
+                                } else {
+                                    items(
+                                        items = filteredNotes,
+                                        key = { note -> note.id }
+                                    ) { note ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .animateItem()
+                                        ) {
+                                            val noteTags = remember(noteTagsMap, note.id) {
+                                                noteTagsMap[note.id] ?: emptyList()
+                                            }
+                                            NotesItem(
+                                                isMarking = isMarking,
+                                                isMarked = note in markedNoteList,
+                                                data = note,
+                                                tags = noteTags,
+                                                noteViewMode = mode,
+                                                onClick = { onNoteClick(note) },
+                                                onLongClick = { onNoteLongClick(note) },
+                                                onCheckClick = { onNoteCheckClick(note) },
+                                                onPinClick = {
+                                                    scope.launch {
+                                                        viewModel.toggleNotePin(note.id, !note.isPinned)
+                                                    }
+                                                }
+                                            )
                                         }
-                                    )
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
+                )
             }
         },
         modifier = Modifier.semantics { testTag = TestTags.NOTES_PAGE }
@@ -434,6 +506,7 @@ fun NotesPage(
     if (showDeleteDialog) {
         TextDialog(
             isOpened = true,
+            isDestructive = true,
             onDismissCallback = { showDeleteDialog = false },
             onConfirmCallback = { deleteNoteList() },
             modifier = Modifier.semantics { testTag = TestTags.CONFIRMATION_DIALOG }
@@ -452,12 +525,74 @@ fun NotesPage(
     }
 }
 
-@Preview
+@Composable
+private fun EmptyNotesState(isFiltered: Boolean) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 64.dp)
+    ) {
+        Surface(
+            modifier = Modifier.size(64.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isFiltered) Icons.Rounded.Search else Icons.Rounded.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(
+                if (isFiltered) R.string.no_matching_notes_title else R.string.no_notes_yet_title
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(
+                if (isFiltered) R.string.no_matching_notes_subtitle else R.string.no_notes_yet_subtitle
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Preview(name = "NotesPage Light")
 @Composable
 @SuppressLint("ViewModelConstructorInComposable")
-fun NotesPagePreview() {
-    NotesPage(
-        navHostController = rememberNavController(),
-        viewModel = NotesPageMockVM()
-    ) { }
+fun NotesPageLightPreview() {
+    VentNotePreviewTheme(darkTheme = false) {
+        NotesPage(
+            navHostController = rememberNavController(),
+            viewModel = NotesPageMockVM()
+        ) { }
+    }
+}
+
+@Preview(name = "NotesPage Dark")
+@Composable
+@SuppressLint("ViewModelConstructorInComposable")
+fun NotesPageDarkPreview() {
+    VentNotePreviewTheme(darkTheme = true) {
+        NotesPage(
+            navHostController = rememberNavController(),
+            viewModel = NotesPageMockVM()
+        ) { }
+    }
 }

@@ -5,11 +5,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.with
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.digiventure.ventnote.R
 import com.digiventure.ventnote.feature.backup.viewmodel.AuthBaseVM
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun SignInButton(
     authViewModel: AuthBaseVM,
@@ -79,9 +77,10 @@ fun SignInButton(
         AnimatedContent(
             targetState = isLoading,
             transitionSpec = {
-                fadeIn(animationSpec = tween(200)) with
-                        fadeOut(animationSpec = tween(200))
-            }
+                fadeIn(animationSpec = tween(200)) togetherWith
+                    fadeOut(animationSpec = tween(200))
+            },
+            label = "sign_in_button_state"
         ) { loading ->
             if (loading) {
                 Row(
