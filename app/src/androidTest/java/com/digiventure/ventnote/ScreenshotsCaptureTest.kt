@@ -2,9 +2,31 @@ package com.digiventure.ventnote
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.ListView
+import android.widget.TextView
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.LiveData
@@ -14,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.platform.app.InstrumentationRegistry
 import com.digiventure.utils.BaseAcceptanceTest
 import com.digiventure.ventnote.commons.TestTags
+import com.digiventure.ventnote.commons.richtext.MarkdownToSpannable
 import com.digiventure.ventnote.data.persistence.NoteModel
 import com.digiventure.ventnote.data.persistence.NoteTagCrossRef
 import com.digiventure.ventnote.data.persistence.TagModel
@@ -219,5 +242,123 @@ class ScreenshotsCaptureTest : BaseAcceptanceTest() {
         }
         Thread.sleep(1200)
         saveScreenshot("add_note_ui.png")
+    }
+
+    @Test
+    fun test5_captureWidgetPreview() {
+        val notes = runBlocking {
+            databaseProxy.dao().getSyncNotes()
+        }
+
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                VentNoteTheme {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFF0F172A),
+                                        Color(0xFF1E293B),
+                                        Color(0xFF0F172A)
+                                    )
+                                )
+                            )
+                            .padding(horizontal = 20.dp, vertical = 24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Spacer(modifier = Modifier.height(32.dp))
+
+                            Text(
+                                text = "09:41",
+                                color = Color.White,
+                                fontSize = 64.sp,
+                                fontWeight = FontWeight.Light,
+                                letterSpacing = (-1).sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Sunday, November 1  •  72°F",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Normal
+                            )
+
+                            Spacer(modifier = Modifier.height(36.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(440.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                            ) {
+                                AndroidView(
+                                    factory = { ctx ->
+                                        val view = LayoutInflater.from(ctx).inflate(R.layout.note_widget_layout, null)
+                                        val listView = view.findViewById<ListView>(R.id.widget_list)
+                                        listView.adapter = object : BaseAdapter() {
+                                            override fun getCount(): Int = notes.size
+                                            override fun getItem(position: Int): Any = notes[position]
+                                            override fun getItemId(position: Int): Long = notes[position].id.toLong()
+                                            override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                                                val itemView = convertView ?: LayoutInflater.from(ctx).inflate(R.layout.note_widget_item, parent, false)
+                                                val note = notes[position]
+                                                val titleText = note.title.ifBlank { ctx.getString(R.string.untitled) }
+                                                val titleView = itemView.findViewById<TextView>(R.id.widget_item_title)
+                                                val contentView = itemView.findViewById<TextView>(R.id.widget_item_content)
+                                                titleView.text = MarkdownToSpannable.convert(titleText)
+                                                contentView.text = MarkdownToSpannable.convert(note.note)
+                                                return itemView
+                                            }
+                                        }
+                                        view
+                                    },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val dockIcons = listOf(
+                                    Icons.Rounded.Search to Color(0xFF38BDF8),
+                                    Icons.Rounded.Edit to Color(0xFF4ADE80),
+                                    Icons.Rounded.Share to Color(0xFFFBBF24),
+                                    Icons.Rounded.Settings to Color(0xFFA78BFA)
+                                )
+                                dockIcons.forEach { (icon, tint) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .background(Color(0xFF334155).copy(alpha = 0.7f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        Thread.sleep(1500)
+        saveScreenshot("widget_preview.png")
     }
 }

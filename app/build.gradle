@@ -6,7 +6,7 @@ plugins {
     id 'com.google.dagger.hilt.android'
     id 'kotlin-kapt'
     id 'kotlin-parcelize'
-    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 // Apply Google Services and Crashlytics only if google-services.json exists
@@ -119,6 +119,10 @@ dependencies {
 
     implementation "androidx.compose.material3:material3:$material3_version"
 
+    // Jetpack Glance (App Widgets)
+    implementation "androidx.glance:glance-appwidget:$glance_version"
+    implementation "androidx.glance:glance-material3:$glance_version"
+
     // Lifecycle Livedata
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle_ktx_version"
     implementation "androidx.lifecycle:lifecycle-livedata-ktx:$lifecycle_ktx_version"
@@ -127,6 +131,7 @@ dependencies {
     implementation "androidx.room:room-ktx:$room_version"
     kapt "androidx.room:room-compiler:$room_version"
     androidTestImplementation "androidx.room:room-testing:$room_version"
+    implementation platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:$kotlinx_serialization_version")
 
     // Datastore
     implementation "androidx.datastore:datastore-preferences:$datastore_preference_version"
@@ -150,11 +155,10 @@ dependencies {
     // Google Play API
     implementation "com.google.android.gms:play-services-auth:$play_services_auth_version"
 
-    // Accompanist - Status Bar
-    implementation "com.google.accompanist:accompanist-systemuicontroller:$systemuicontroller_version"
-
     // Unit test
     testImplementation "junit:junit:$junit_version"
+    testImplementation "androidx.glance:glance-testing:$glance_version"
+    testImplementation "androidx.glance:glance-appwidget-testing:$glance_version"
 
     // Instrumented test
     /// Espresso (for ui interaction purpose)
@@ -193,7 +197,7 @@ dependencies {
     implementation "com.google.apis:google-api-services-drive:$google_drive_service_version"
     implementation "com.google.api-client:google-api-client-android:$google_api_client_version"
 
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:$desugar_jdk_libs_version"
 }
 
 kapt {

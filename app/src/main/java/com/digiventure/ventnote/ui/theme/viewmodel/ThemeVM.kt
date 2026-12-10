@@ -1,5 +1,6 @@
 package com.digiventure.ventnote.ui.theme.viewmodel
 
+import android.app.Application
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,7 @@ import com.digiventure.ventnote.commons.ColorPalletName
 import com.digiventure.ventnote.commons.ColorSchemeName
 import com.digiventure.ventnote.commons.Constants
 import com.digiventure.ventnote.data.local.NoteDataStore
+import com.digiventure.ventnote.feature.widget.WidgetRefresher
 import com.digiventure.ventnote.ui.ColorSchemeChoice
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.combine
@@ -17,7 +19,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ThemeVM @Inject constructor(
+    private val app: Application,
     private val dataStore: NoteDataStore,
+    private val refresher: WidgetRefresher,
 ) : ViewModel(), ThemeBaseVM {
     private val _currentColorScheme = mutableStateOf(getDefaultColorScheme())
     private val _currentColorSchemeName = mutableStateOf(getDefaultColorSchemeName())
@@ -48,8 +52,12 @@ class ThemeVM @Inject constructor(
                     dataStore.setStringData(Constants.COLOR_PALLET, effectivePalletName)
                 }
 
-                ColorSchemeChoice.getColorScheme(effectiveSchemeName, effectivePalletName)
-            }.collect { newScheme ->
+                effectiveSchemeName to ColorSchemeChoice.getColorScheme(
+                    effectiveSchemeName,
+                    effectivePalletName
+                )
+            }.collect { (schemeName, newScheme) ->
+                _currentColorSchemeName.value = schemeName
                 _currentColorScheme.value = newScheme
             }
         }
@@ -58,6 +66,7 @@ class ThemeVM @Inject constructor(
     override fun updateColorPallet(colorPallet: String) {
         viewModelScope.launch {
             dataStore.setStringData(Constants.COLOR_PALLET, colorPallet)
+            refresher.refresh(app)
         }
     }
 
@@ -65,6 +74,7 @@ class ThemeVM @Inject constructor(
         viewModelScope.launch {
             dataStore.setStringData(Constants.COLOR_SCHEME, colorSchemeName)
             _currentColorSchemeName.value = colorSchemeName
+            refresher.refresh(app)
         }
     }
 
