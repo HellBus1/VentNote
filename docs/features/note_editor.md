@@ -41,13 +41,12 @@ flowchart TD
 ## 2. Rich Text Formatting Engine
 
 VentNote integrates a custom Markdown-based rich text editor:
-* **State Management:** Uses `RichTextState` to handle span tracking, selection offsets, and styling.
+* **State Management:** Uses `RichTextState` to handle span tracking, selection offsets, and styling. Cursor/selection-only moves reuse the existing `AnnotatedString`, empty style/bullet lists short-circuit without allocations, and root editor screens isolate `toPlainText()` reads inside the validation dialog so typing never recomposes the outer `Scaffold`.
 * **Inline Toolbar:** A dedicated bar appears above the keyboard with one-tap formatting controls:
   * **Bold (`**text**`)**
   * **Italic (`*text*`)**
-  * **Strikethrough (`~~text~~`)**
-  * **Underline**
-  * **Bulleted / Ordered Lists**
+  * **Underline (`__text__`)**
+  * **Bulleted Lists (`- item`)**
 * **Dual Representation:** In memory, notes are held as formatted spanned text for fluid editing, and serialized as standard Markdown strings (`toMarkdown()`) when committed to Room SQLite.
 * **Parser (`MarkdownParser.kt`):** When displaying note cards on the home screen or detail page, `MarkdownParser.parseToAnnotatedString()` parses the Markdown syntax into Jetpack Compose `AnnotatedString` with appropriate typography, colors, and line spacing.
 
