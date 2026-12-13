@@ -247,4 +247,41 @@ class NoteCreationFeature : BaseAcceptanceTest() {
         composeTestRule.onNodeWithTag(TestTags.BODY_TEXT_FIELD).assertIsFocused()
         composeTestRule.onNodeWithTag(TestTags.TITLE_TEXT_FIELD).assertIsNotFocused()
     }
+
+    /**
+     * Verifies that using the rich text formatting toolbar (Bold + Bullet) persists
+     * Markdown syntax to Room and displays the formatted note on NotesPage.
+     */
+    @Test
+    fun saveFlow_withFormattingToolbarBoldAndBullet_persistsMarkdown() {
+        composeTestRule.onNodeWithTag(TestTags.TITLE_TEXT_FIELD).performTextInput("Formatted Note")
+        composeTestRule.onNodeWithTag(TestTags.BODY_TEXT_FIELD).performClick()
+        composeTestRule.waitForIdle()
+
+        // Toggle Bullet + Bold from the formatting toolbar before typing
+        composeTestRule.onNodeWithText("•").performClick()
+        composeTestRule.onNodeWithText("B").performClick()
+        composeTestRule.onNodeWithTag(TestTags.BODY_TEXT_FIELD).performTextInput("Bold Item")
+
+        composeTestRule.onNodeWithTag(TestTags.SAVE_ICON_BUTTON).performTouchInput { click() }
+        composeTestRule.waitUntil(15000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
+                composeTestRule.onNodeWithText("Formatted Note").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+
+        val savedNotes = runBlocking { databaseProxy.dao().getSyncNotes() }
+        val savedNote = savedNotes.firstOrNull { it.title == "Formatted Note" }
+        org.junit.Assert.assertNotNull("Expected Formatted Note in DB", savedNote)
+        org.junit.Assert.assertTrue(
+            "Expected bullet markdown prefix, got: ${savedNote?.note}",
+            savedNote?.note?.contains("- ") == true
+        )
+        org.junit.Assert.assertTrue(
+            "Expected bold markdown syntax, got: ${savedNote?.note}",
+            savedNote?.note?.contains("**Bold Item**") == true
+        )
+    }
 }

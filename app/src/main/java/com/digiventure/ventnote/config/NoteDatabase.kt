@@ -95,18 +95,16 @@ abstract class NoteDatabase : RoomDatabase() {
         }
 
         fun getInstance(context: Context): NoteDatabase {
-            if (instance == null) {
-                synchronized(this) {
-                    instance = Room.databaseBuilder(
-                        context,
-                        NoteDatabase::class.java,
-                        Constants.BACKUP_FILE_NAME
-                    )
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                        .build()
-                }
+            return instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    NoteDatabase::class.java,
+                    Constants.BACKUP_FILE_NAME
+                )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .build()
+                    .also { instance = it }
             }
-            return instance!!
         }
     }
 }

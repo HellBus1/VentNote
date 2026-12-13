@@ -8,6 +8,7 @@ import com.digiventure.ventnote.data.persistence.TagModel
 import com.digiventure.ventnote.data.persistence.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
@@ -25,8 +26,11 @@ class TagManagerVM @Inject constructor(
     private val _tagList = MutableLiveData<Result<List<TagModel>>>()
     override val tagList: LiveData<Result<List<TagModel>>> = _tagList
 
+    private var observeTagsJob: Job? = null
+
     override fun observeTags() {
-        viewModelScope.launch {
+        if (observeTagsJob?.isActive == true) return
+        observeTagsJob = viewModelScope.launch {
             loader.postValue(true)
             tagRepository.getAllTags()
                 .onEach { loader.postValue(false) }

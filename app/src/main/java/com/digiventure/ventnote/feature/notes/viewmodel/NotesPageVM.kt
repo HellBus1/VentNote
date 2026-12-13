@@ -163,8 +163,10 @@ class NotesPageVM @Inject constructor(
 
     // Sets up reactive observation of the database. Automatically fetches and updates 
     // the notes list whenever the sort order or selected tag filter changes.
+    // Idempotent so returning from detail/creation screens reuses the live Room stream
+    // without cancelling or re-triggering a loading cycle.
     override fun observeNotes() {
-        observeNotesJob?.cancel()
+        if (observeNotesJob?.isActive == true) return
         observeNotesJob = viewModelScope.launch {
             combine(
                 sortAndOrderData.asFlow(),

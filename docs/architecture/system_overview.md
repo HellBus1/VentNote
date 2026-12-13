@@ -49,9 +49,9 @@ flowchart TD
 
 ### 2.1 Presentation Layer (Jetpack Compose)
 VentNote uses 100% declarative UI built with Jetpack Compose Material 3:
-* **Single Activity:** `MainActivity.kt` acts as the entry point and hosts the `NavHost`.
-* **Navigation Compose:** `PageNavigation.kt` handles route definitions and screen transitions with safe argument passing (e.g., Note IDs).
-* **Adaptive Screen Design:** Screen layouts adapt gracefully between compact mobile devices and wider tablet/desktop form factors, employing constraints such as `widthIn(max = 320.dp)` for drawers and responsive grid columns.
+* **Single Activity:** `MainActivity.kt` acts as the entry point, hosts the `NavHost`, handles widget deep-links (automatically closing any open navigation drawer), and manages lifecycle-safe Play In-App Update listener cleanup in `onDestroy()`.
+* **Navigation Compose:** `PageNavigation.kt` handles route definitions and back-stack-preserving navigation (`popBackStack` back to `NotesPage` so scroll position, active category filter, search query, and `NotesPageVM` stay intact), paired with subtle parallax `NavHost` transitions that avoid mid-transition background flicker.
+* **Adaptive Screen Design:** Screen layouts adapt gracefully between compact mobile devices and wider tablet/desktop form factors, employing constraints such as `widthIn(max = 320.dp)` for drawers and `widthIn(max = 720.dp)` for editor prose.
 
 ### 2.2 ViewModel Layer
 ViewModels expose immutable UI state and handle coroutine lifecycle scoping via `viewModelScope`:
@@ -166,6 +166,8 @@ graph TD
 2. **Offline-First:**
    * The app functions 100% offline. Notes, tags, and preferences are fully read and written to local SQLite and DataStore.
    * Google Drive backup is asynchronous, non-blocking, and purely supplementary.
-3. **Data Integrity:**
+3. **Data Integrity & Performance:**
    * SQLite foreign keys with `CASCADE` enforce relational consistency: deleting a tag deletes only the junction references without deleting note records.
    * Restoring from Google Drive preserves historical timestamps without re-stamping current times.
+   * Local Room queries use a 250ms UI debounce before showing modal `LoadingDialog` overlays, eliminating screen flashes during category switches, pinning, and navigation.
+   * Release builds are R8-minified and resource-shrunk to **~2.95 MB** (`minSdk 24`, `targetSdk 36`).

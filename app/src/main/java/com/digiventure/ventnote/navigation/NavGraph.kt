@@ -1,6 +1,12 @@
 package com.digiventure.ventnote.navigation
 
 import android.os.Build
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -25,6 +31,22 @@ fun NavGraph(navHostController: NavHostController, openDrawer: () -> Unit) {
     NavHost(
         navController = navHostController,
         startDestination = Route.NotesPage.routeName,
+        enterTransition = {
+            fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { it / 12 }
+        },
+        exitTransition = {
+            fadeOut(animationSpec = tween(240, easing = FastOutSlowInEasing), targetAlpha = 0.92f) +
+                slideOutHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { -it / 16 }
+        },
+        popEnterTransition = {
+            fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing), initialAlpha = 0.92f) +
+                slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { -it / 16 }
+        },
+        popExitTransition = {
+            fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 12 }
+        }
     ) {
         composable(Route.NotesPage.routeName) {
             NotesPage(navHostController = navHostController, openDrawer = openDrawer)

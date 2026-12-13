@@ -47,11 +47,13 @@ flowchart TD
 
 ## 2. Key Capabilities & Business Rules
 
-### 2.1 Curated 12-Color Palette
-Tags can be assigned one of 12 vibrant, high-contrast pastel colors designed to look elegant in both Light and Dark themes:
-* Red (`#EF9A9A`), Pink (`#F48FB1`), Purple (`#CE93D8`), Deep Purple (`#B39DDB`)
-* Indigo (`#9FA8DA`), Blue (`#90CAF9`), Cyan (`#80DEEA`), Teal (`#80CBC4`)
-* Green (`#A5D6A7`), Amber (`#FFE082`), Orange (`#FFCC80`), Deep Orange (`#FFAB91`)
+### 2.1 Curated 12-Color Palette & Contrast Rule
+Tags can be assigned one of 12 curated colors defined in `TAG_COLOR_PALETTE` (`TagColorPicker.kt`):
+* Red (`#EF5350`), Pink (`#EC407A`), Purple (`#AB47BC`), Indigo (`#5C6BC0`)
+* Blue (`#42A5F5`), Cyan (`#26C6DA`), Teal (`#26A69A`), Green (`#66BB6A`)
+* Lime (`#D4E157`), Yellow (`#FFCA28`), Orange (`#FFA726`), Brown (`#8D6E63`)
+
+To guarantee WCAG AA readability across both Light and Dark themes (even for bright colors like Lime and Yellow), `TagChip.kt` renders tag label text in `MaterialTheme.colorScheme.onSurface` and restricts the tag's hex color to the `8.dp` leading dot and selected border/tint (`alpha = 0.16f`). Malformed hex strings safely fall back to `TagFallbackNeutral` (`#8B919E`). Swatch checkmarks in `TagColorPicker.kt` automatically switch between `SwatchCheckDarkInk` and `SwatchCheckLightInk` using `color.luminance() > 0.5f`. See [App Customization, Color & Theme Rules](app_customization_and_theming.md) for the full design system rules.
 
 ### 2.2 Case-Insensitive Duplicate Name Validation
 To prevent confusing duplicates (e.g., `"Work"` vs. `"work"`), [`TagManagerVM.kt`](file:///Users/syubbanfakhriya/Desktop/Repository/side-project/VentNote/app/src/main/java/com/digiventure/ventnote/feature/tag_manager/viewmodel/TagManagerVM.kt) enforces strict validation before inserting or updating:

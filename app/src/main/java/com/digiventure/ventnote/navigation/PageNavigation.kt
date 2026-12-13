@@ -15,10 +15,12 @@ class PageNavigation(navController: NavHostController) {
         navController.navigate(Route.NoteCreationPage.routeName)
     }
     val navigateToNotesPage: () -> Unit = {
-        navController.navigate(Route.NotesPage.routeName) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                inclusive = true
-                saveState = true
+        if (!navController.popBackStack(Route.NotesPage.routeName, inclusive = false)) {
+            navController.navigate(Route.NotesPage.routeName) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    inclusive = true
+                }
+                launchSingleTop = true
             }
         }
     }

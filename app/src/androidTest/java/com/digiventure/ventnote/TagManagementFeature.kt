@@ -259,4 +259,97 @@ class TagManagementFeature : BaseAcceptanceTest() {
         // Ensure "Critical Task" remains displayed
         composeTestRule.onNodeWithText("Critical Task").assertIsDisplayed()
     }
+
+    @Test
+    fun editTag_updatesNameAndPersistsInList() {
+        runBlocking {
+            databaseProxy.tagDao().insertTag(
+                com.digiventure.ventnote.data.persistence.TagModel(id = 0, name = "Work", colorHex = "#90CAF9")
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        // Navigate to Tag Manager
+        composeTestRule.onNodeWithTag(TestTags.MENU_ICON_BUTTON).performClick()
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.TAGS_TILE).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithTag(TestTags.TAGS_TILE).performClick()
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithText("Work").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+
+        // Open Edit dialog for "Work"
+        composeTestRule.onNodeWithContentDescription("Edit tag Work").performClick()
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.TAG_NAME_FIELD).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+
+        composeTestRule.onNodeWithTag(TestTags.TAG_NAME_FIELD).performTextReplacement("Projects")
+        composeTestRule.onNodeWithContentDescription("Color: Green").performClick()
+        composeTestRule.onNodeWithText("Save").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithText("Projects").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithText("Work").assertDoesNotExist()
+    }
+
+    @Test
+    fun deleteTag_removesTagAndShowsEmptyState() {
+        runBlocking {
+            databaseProxy.tagDao().insertTag(
+                com.digiventure.ventnote.data.persistence.TagModel(id = 0, name = "Obsolete", colorHex = "#EF5350")
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        // Navigate to Tag Manager
+        composeTestRule.onNodeWithTag(TestTags.MENU_ICON_BUTTON).performClick()
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.TAGS_TILE).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithTag(TestTags.TAGS_TILE).performClick()
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithText("Obsolete").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+
+        // Delete tag and confirm dialog
+        composeTestRule.onNodeWithContentDescription("Delete tag Obsolete").performClick()
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.CONFIRM_BUTTON).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithTag(TestTags.CONFIRM_BUTTON).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithText("No tags yet").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithText("Obsolete").assertDoesNotExist()
+    }
 }

@@ -26,12 +26,21 @@
    void traceEventEnd();
 }
 
+# Strip verbose debug/info logs from release builds
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
+
 # Google API Client & Auth (Targeted)
 -keep class * extends com.google.api.client.json.GenericJson { *; }
 -keep class com.google.api.client.util.** { *; }
 
-# Google Drive API Models
--keep class com.google.api.services.drive.model.** { *; }
+# Google Drive API Models (only keep the File/FileList models & Files operations VentNote uses)
+-keep class com.google.api.services.drive.model.File { *; }
+-keep class com.google.api.services.drive.model.File$* { *; }
+-keep class com.google.api.services.drive.model.FileList { *; }
 -keep class com.google.api.services.drive.Drive$Files$** { *; }
 
 -keep class com.google.android.gms.auth.api.signin.GoogleSignInClient {
@@ -97,6 +106,11 @@
 # Keep all classes that are serialized/deserialized by Gson
 -keepclassmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# Jetpack Glance AppWidget ActionCallbacks (R8 full mode)
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
 }
 
 # Common rules for all Google APIs

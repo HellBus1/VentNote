@@ -44,9 +44,9 @@ stateDiagram-v2
 
 ### 2.1 Dual View Layout: List vs. Staggered Grid
 Users can toggle between a traditional single-column Linear List and a dynamic multi-column Staggered Grid:
-* **List View (`Constants.VIEW_MODE_LIST`):** Displays notes in a single vertical column (`LazyColumn`). Note preview text is capped at 4 lines.
-* **Staggered Grid View (`Constants.VIEW_MODE_STAGGERED`):** Displays notes in an adaptive grid (`LazyVerticalStaggeredGrid` with `StaggeredGridCells.Adaptive(minSize = 160.dp)`). Note preview text expands up to 8 lines, accommodating variable note lengths organically.
-* **Persistence:** The chosen view mode is saved instantly to AndroidX DataStore (`NOTE_VIEW_MODE`), surviving app restarts.
+* **List View (`Constants.VIEW_MODE_LIST`):** Displays notes in a single vertical column (`LazyColumn`). Note preview text is capped at 3 lines (with markdown parsing bounded to the first 400 characters for smooth 60fps scrolling on long notes).
+* **Staggered Grid View (`Constants.VIEW_MODE_STAGGERED`):** Displays notes in an adaptive grid (`LazyVerticalStaggeredGrid` with `StaggeredGridCells.Adaptive(minSize = 168.dp)`). Note preview text expands up to 6 lines, accommodating variable note lengths organically.
+* **Persistence & Scroll Preservation:** The chosen view mode is saved instantly to AndroidX DataStore (`NOTE_VIEW_MODE`), surviving app restarts. Returning from `NoteDetailPage` pops cleanly back to the existing `NotesPage` back-stack entry with an idempotent `observeNotes()` stream, preserving exact scroll position, active tag filter, and search query without flashing a loading overlay.
 
 ```mermaid
 flowchart LR
@@ -107,7 +107,7 @@ flowchart TD
 ```
 
 #### Detailed Marking Mode Features:
-1. **Visual Feedback:** Selected cards display a highlighted checkmark icon in their header.
+1. **Visual Feedback:** Selected cards display a highlighted checkmark icon in their header, backed by an $O(1)$ `HashSet<Int>` lookup of marked note IDs.
 2. **Dynamic Counter:** The top app bar updates live with `"N selected"` as items are toggled.
 3. **Dropdown Menu Actions:**
    * **Select All:** Adds all visible notes to the selection set.

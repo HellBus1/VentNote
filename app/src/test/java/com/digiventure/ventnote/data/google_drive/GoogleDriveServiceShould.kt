@@ -301,4 +301,51 @@ class GoogleDriveServiceShould: BaseUnitTest() {
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("Invalid JSON backup") == true)
     }
+
+    @Test
+    fun returnResultFailure_whenReadFileExceedsMaximumBackupSize() = runTest {
+        val filesMock = mock<Drive.Files>()
+        val getMock = mock<Drive.Files.Get>()
+        val oversizedBytes = ByteArray(GoogleDriveService.MAX_BACKUP_SIZE_BYTES + 1) { 'a'.code.toByte() }
+        whenever(drive.files()).thenReturn(filesMock)
+        whenever(filesMock.get(fileId)).thenReturn(getMock)
+        whenever(getMock.executeMediaAsInputStream()).thenReturn(oversizedBytes.inputStream())
+
+        val result = service.readFile(fileId, drive)
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("exceeds maximum allowed size") == true)
+    }
+
+    @Test
+    fun readFile_sanitizesNullFieldsAndMalformedTagColorHex() = runTest {
+        val filesMock = mock<Drive.Files>()
+        val getMock = mock<Drive.Files.Get>()
+        val jsonString = """{"version":1,"notes":[{"id":1,"title":null,"note":null,"createdAt":null,"updatedAt":null}],"tags":[{"id":1,"name":"  Work  ","colorHex":"not-a-color"},{"id":2,"name":"   ","colorHex":"#FFFFFF"}],"noteTags":[]}"""
+        whenever(drive.files()).thenReturn(filesMock)
+        whenever(filesMock.get(fileId)).thenReturn(getMock)
+        whenever(getMock.executeMediaAsInputStream()).thenReturn(jsonString.byteInputStream())
+        var capturedNotes: List<NoteModel> = emptyList()
+        var capturedTags: List<TagModel> = emptyList()
+        whenever(dao.upsertNotes(any())).thenAnswer { inv ->
+            capturedNotes = inv.getArgument(0)
+            Unit
+        }
+        whenever(tagDao.upsertTags(any())).thenAnswer { inv ->
+            capturedTags = inv.getArgument(0)
+            Unit
+        }
+        whenever(proxy.dao()).thenReturn(dao)
+        whenever(proxy.tagDao()).thenReturn(tagDao)
+
+        val result = service.readFile(fileId, drive)
+
+        assertTrue(result.isSuccess)
+        assertEquals(1, capturedNotes.size)
+        assertEquals("", capturedNotes[0].title)
+        assertEquals("", capturedNotes[0].note)
+        assertEquals(1, capturedTags.size)
+        assertEquals("Work", capturedTags[0].name)
+        assertEquals("#90CAF9", capturedTags[0].colorHex)
+    }
 }

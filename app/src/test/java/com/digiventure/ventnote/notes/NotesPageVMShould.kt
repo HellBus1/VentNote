@@ -413,6 +413,19 @@ class NotesPageVMShould : BaseUnitTest() {
         assertEquals(listOf(tag1), vm.noteTagsMap.getValueForTest()?.get(1))
     }
 
+    @Test
+    fun observeNotes_whenAlreadyActive_doesNotRestartCollection() = runTest {
+        mockSuccessfulCase()
+        viewModel.sortAndOrderData.value = Pair(sortBy, orderBy)
+
+        viewModel.observeNotes()
+        // Calling observeNotes() again (e.g., returning from NoteDetailPage) must reuse the active job
+        viewModel.observeNotes()
+
+        verify(repository, times(1)).getNoteList(sortBy, orderBy)
+        assertEquals(expected, viewModel.noteList.getValueForTest())
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────────────────────────────────
