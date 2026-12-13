@@ -124,5 +124,15 @@ class NotesScrollAndNavigationFeature : BaseAcceptanceTest() {
 
         composeTestRule.onNodeWithTag(TestTags.LOADING_DIALOG).assertDoesNotExist()
         composeTestRule.onNodeWithText("Scroll Test Note 2").assertDoesNotExist()
+
+        // Switch back to "All" chip and verify full list restores cleanly without modal flicker
+        composeTestRule.onNodeWithText("All").performClick()
+        composeTestRule.waitUntil(5_000) {
+            runCatching {
+                composeTestRule.onNodeWithText("Scroll Test Note 2").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithTag(TestTags.LOADING_DIALOG).assertDoesNotExist()
     }
 }

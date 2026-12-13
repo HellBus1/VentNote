@@ -2,6 +2,7 @@ package com.digiventure.ventnote.feature.backup.viewmodel
 
 import android.app.Application
 import android.util.Log
+import com.digiventure.ventnote.BuildConfig
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.LiveData
@@ -250,7 +251,9 @@ open class BackupPageVM @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Log.e("BackupPageVM", "Cleanup failed: ${e.message}")
+            if (BuildConfig.DEBUG) {
+                Log.e("BackupPageVM", "Cleanup failed: ${e.message}")
+            }
         }
     }
 }

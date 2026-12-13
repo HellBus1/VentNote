@@ -127,4 +127,22 @@ class NoteWidgetDeepLinkFeature : BaseAcceptanceTest() {
             composeTestRule.onNodeWithTag(TestTags.TITLE_TEXT_FIELD).assertIsDisplayed()
         }
     }
+
+    @Test
+    fun malformedNoteIdIntent_doesNotCrash_andStaysOnNotesPage() {
+        val maliciousIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra("noteId", "not_a_number")
+        }
+        ActivityScenario.launch<MainActivity>(maliciousIntent).use {
+            composeTestRule.waitUntil(10_000) {
+                runCatching {
+                    composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
+            }
+
+            composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
+            composeTestRule.onNodeWithTag(TestTags.NOTE_DETAIL_PAGE).assertDoesNotExist()
+        }
+    }
 }

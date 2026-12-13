@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.digiventure.ventnote.R
+import com.digiventure.ventnote.config.DriveAPI
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -38,8 +39,10 @@ class AuthVM @Inject constructor(
     }
 
     override fun signOut(onCompleteSignOutCallback: () -> Unit) {
+        DriveAPI.clearInstance()
         googleSignInClient.signOut()
             .addOnCompleteListener {
+                DriveAPI.clearInstance()
                 checkAuthState()
                 onCompleteSignOutCallback()
             }

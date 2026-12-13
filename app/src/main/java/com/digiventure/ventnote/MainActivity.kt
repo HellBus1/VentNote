@@ -89,20 +89,24 @@ class MainActivity : ComponentActivity() {
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val coroutineScope = rememberCoroutineScope()
 
-                // Handle intent from Widget
+                // Handle intent from Widget (validate extras defensively for exported Activity)
                 androidx.compose.runtime.LaunchedEffect(currentIntent) {
                     currentIntent?.let { intent ->
-                        val noteId = intent.getStringExtra("noteId")
+                        val rawNoteId = intent.getStringExtra("noteId")
+                        val parsedNoteId = rawNoteId?.toIntOrNull()?.takeIf { it > 0 }
                         val actionCreate = intent.getBooleanExtra("action_create", false)
 
-                        if (noteId != null) {
+                        if (parsedNoteId != null) {
                             if (drawerState.isOpen) drawerState.close()
-                            navigationActions.navigateToDetailPage(noteId.toInt())
+                            navigationActions.navigateToDetailPage(parsedNoteId)
                             clearIntent()
                             currentIntent = null
                         } else if (actionCreate) {
                             if (drawerState.isOpen) drawerState.close()
                             navigationActions.navigateToCreatePage()
+                            clearIntent()
+                            currentIntent = null
+                        } else if (rawNoteId != null) {
                             clearIntent()
                             currentIntent = null
                         }
