@@ -61,7 +61,7 @@ Keep colors locked, but alternate geometry across slides:
 - Ensure zero overlap between decorative dots, pop-out cards, and headlines.
 
 ### 5. Target Form Factors & Slide Plan
-- **Form Factor:** `[Phone: 1080x1920 | 7-inch Tablet: 1200x1920 | 10-inch Tablet: 1920x1200 | Desktop: 1920x1080]`
+- **Form Factor:** `[Phone: 1080x1920 (9:16) | 7-inch Tablet: 1080x1920 (9:16) | 10-inch Tablet: 1920x1080 (16:9) | Desktop: 1920x1080 (16:9) — strict 16:9 / 9:16 RGB JPEG or 24-bit RGB PNG]`
 - **Slides to produce:**
   1. `[Screen 1 — Hero Value Prop + Raw Screenshot]` (Layout A)
   2. `[Screen 2 — Key Feature 2 + Raw Screenshot]` (Layout B)
@@ -84,7 +84,7 @@ Once you have a first draft, use surgical follow-ups instead of starting over:
 * **Unify colors:** *"Keep the alternating layouts, but unify every slide's curves, pills, and card borders under `#624AAE` + `#F7F8FC` so the strip feels 100% consistent."*
 * **Fix pop-out card hierarchy:** *"Move the pop-out card on Screen 1 lower so it lifts directly off Card #2 without duplicating the title underneath it."*
 * **Swap to another app/brand in 10 seconds:** *"Reuse the exact layout system from `assets/PLAYSTORE_SCREENSHOT_PROMPT_GUIDE.md`, but swap the brand palette to Emerald Green (`#0F8263` / `#0B6C52` / `#D6F2E8`) for VentExpense using screenshots in `assets/expense_shots/`."*
-* **Adapt to Tablet / Desktop:** *"Take the approved Phone visual language and adapt it to 7-inch tablet (`1200x1920`), 10-inch tablet (`1920x1200`), and Desktop (`1920x1080`) with native multi-column layouts."*
+* **Adapt to Tablet / Desktop:** *"Take the approved Phone visual language and adapt it to 7-inch tablet (`1080x1920`, strict 9:16), 10-inch tablet (`1920x1080`, strict 16:9), and Desktop (`1920x1080`, strict 16:9) with native multi-column layouts."*
 
 ---
 
@@ -99,7 +99,8 @@ Once you have a first draft, use surgical follow-ups instead of starting over:
 | `PURPLE_PILL_BD` | `#9684DA` | Subtle eyebrow pill hairline border |
 | `LAVENDER_SOFT` | `#E8E2FA` | Secondary bottom/corner accent curve |
 | `CARD_BORDER` | `#8E7AD4` | Floating pop-out UI card border |
-| `Phone` | `1080 × 1920` (9:16) | `assets/playstore_screenshots/` (8 slides) |
-| `7-inch Tablet` | `1200 × 1920` (10:16) | `assets/playstore_screenshots/tablet_7inch/` (4 slides) |
-| `10-inch Tablet` | `1920 × 1200` (16:10) | `assets/playstore_screenshots/tablet_10inch/` (4 slides) |
-| `Desktop` | `1920 × 1080` (16:9) | `assets/playstore_screenshots/desktop/` (4 slides) |
+| `Feature Graphic` | `1024 × 500` (24-bit RGB PNG) | `assets/banner_playstore_1024x500.png` |
+| `Phone` | `1080 × 1920` (9:16 RGB JPEG) | `assets/screen_one_new.jpg` → `screen_eight_new.jpg` (8 slides) |
+| `7-inch Tablet` | `1080 × 1920` (9:16 RGB JPEG) | `assets/playstore_screenshots/tablet_7inch/` (4 slides) |
+| `10-inch Tablet` | `1920 × 1080` (16:9 RGB JPEG) | `assets/playstore_screenshots/tablet_10inch/` (4 slides) |
+| `Desktop` | `1920 × 1080` (16:9 RGB JPEG) | `assets/playstore_screenshots/desktop/` (4 slides) |
