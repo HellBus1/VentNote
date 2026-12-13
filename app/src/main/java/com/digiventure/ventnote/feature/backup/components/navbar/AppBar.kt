@@ -36,20 +36,23 @@ fun BackupPageAppBar(
             Text(
                 text = stringResource(id = R.string.backup_notes),
                 modifier = Modifier.padding(start = 4.dp),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.SemiBold
                 ),
             )
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         navigationIcon = {
             TopNavBarIcon(
                 Icons.AutoMirrored.Rounded.ArrowBack,
                 stringResource(R.string.backup_nav_icon),
-                Modifier.semantics {  }) {
+                Modifier.semantics { },
+                tint = MaterialTheme.colorScheme.onSurface
+            ) {
                 onBackRequest()
             }
         },
@@ -72,7 +75,9 @@ fun TrailingMenuIcons(
     TopNavBarIcon(
         Icons.Rounded.Lock,
         stringResource(R.string.logout_nav_icon),
-        modifier = Modifier.semantics { }) {
+        modifier = Modifier.semantics { },
+        tint = MaterialTheme.colorScheme.onSurface
+    ) {
         onLogoutRequest()
     }
 }

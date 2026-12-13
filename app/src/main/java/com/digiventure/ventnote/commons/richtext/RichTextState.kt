@@ -175,10 +175,10 @@ class RichTextState {
             )
             isInternalUpdate = false
         } else {
-            // Only selection/composition changed
+            // Only selection/composition changed — reuse the already-built AnnotatedString
             isInternalUpdate = true
             textFieldValue = TextFieldValue(
-                annotatedString = buildStyledText(newText),
+                annotatedString = textFieldValue.annotatedString,
                 selection = newValue.selection,
                 composition = newValue.composition
             )
@@ -293,8 +293,16 @@ class RichTextState {
     fun isBulletListActive(): Boolean {
         val text = textFieldValue.text
         val cursorPos = textFieldValue.selection.start.coerceIn(0, text.length)
-        val lineIndex = text.substring(0, cursorPos).count { it == '\n' }
+        val lineIndex = countNewlinesBefore(text, cursorPos)
         return lineIndex in bulletLines
+    }
+
+    private fun countNewlinesBefore(text: String, endExclusive: Int): Int {
+        var count = 0
+        for (i in 0 until endExclusive) {
+            if (text[i] == '\n') count++
+        }
+        return count
     }
 
     // ═══════════════════════════════ Private helpers ═══════════════════════════════
@@ -339,6 +347,7 @@ class RichTextState {
      * Shift style ranges to account for inserted text.
      */
     private fun adjustRangesForInsertion(insertPos: Int, insertLen: Int) {
+        if (styleRanges.isEmpty()) return
         val adjusted = styleRanges.map { range ->
             when {
                 // Range is entirely before insertion — no change
@@ -360,6 +369,7 @@ class RichTextState {
      * Shrink/remove style ranges to account for deleted text.
      */
     private fun adjustRangesForDeletion(deletePos: Int, deleteLen: Int) {
+        if (styleRanges.isEmpty()) return
         val deleteEnd = deletePos + deleteLen
         val adjusted = styleRanges.mapNotNull { range ->
             when {
@@ -398,6 +408,7 @@ class RichTextState {
         oldText: String, newText: String,
         insertPos: Int, insertLen: Int
     ) {
+        if (bulletLines.isEmpty()) return
         // Count how many newlines were in the inserted text
         val insertedText = newText.substring(insertPos, insertPos + insertLen)
         val newlineCount = insertedText.count { it == '\n' }
@@ -422,6 +433,7 @@ class RichTextState {
         oldText: String, newText: String,
         deletePos: Int, deleteLen: Int
     ) {
+        if (bulletLines.isEmpty()) return
         val deletedText = oldText.substring(deletePos, (deletePos + deleteLen).coerceIn(0, oldText.length))
         val newlineCount = deletedText.count { it == '\n' }
         if (newlineCount == 0) return
@@ -534,7 +546,9 @@ class RichTextState {
                 styles.add(range.style)
             }
         }
-        activeStyles = styles
+        if (styles != activeStyles) {
+            activeStyles = styles
+        }
     }
 
     /**

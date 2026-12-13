@@ -53,73 +53,45 @@ import com.digiventure.ventnote.R
 import com.digiventure.ventnote.commons.Constants
 import com.digiventure.ventnote.commons.TestTags
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun NotesAppBar(
-    isMarking: Boolean,
-    markedNoteListSize: Int,
-    totalNotesCount: Int = 0,
-    toggleDrawerCallback: () -> Unit,
-    selectAllCallback: () -> Unit,
-    unSelectAllCallback: () -> Unit,
-    closeMarkingCallback: () -> Unit,
-    sortCallback: () -> Unit,
-    deleteCallback: () -> Unit,
-    noteViewMode: String = Constants.VIEW_MODE_LIST,
-    viewModeCallback: () -> Unit = {}
-) {
-    val expanded = remember { mutableStateOf(false) }
-
-    CenterAlignedTopAppBar(
-        title = {
-            if (isMarking) {
-                SelectionTitle(
-                    markedNoteListSize = markedNoteListSize,
-                    totalNotesCount = totalNotesCount,
-                    expanded = expanded.value,
-                    onToggleExpanded = { expanded.value = !expanded.value },
-                    onSelectAll = {
-                        selectAllCallback()
-                        expanded.value = false
-                    },
-                    onUnselectAll = {
-                        unSelectAllCallback()
-                        expanded.value = false
-                    },
-                    onDismiss = { expanded.value = false }
-                )
-            } else {
-                AppTitle()
-            }
-        },
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        navigationIcon = {
-            LeadingIcon(
-                isMarking = isMarking,
-                closeMarkingCallback = closeMarkingCallback,
-                toggleDrawerCallback = toggleDrawerCallback
-            )
-        },
-        actions = {
-            TrailingMenuIcons(
-                isMarking = isMarking,
-                markedItemsCount = markedNoteListSize,
-                sortCallback = sortCallback,
-                deleteCallback = deleteCallback,
-                noteViewMode = noteViewMode,
-                viewModeCallback = viewModeCallback
-            )
-        },
-        modifier = Modifier.semantics {
-            testTag = TestTags.TOP_APPBAR
+val SortIcon: ImageVector = ImageVector.Builder(
+        name = "SortIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(3f, 7f)
+            horizontalLineToRelative(18f)
+            curveToRelative(0.55f, 0f, 1f, -0.45f, 1f, -1f)
+            reflectiveCurveTo(21.55f, 5f, 21f, 5f)
+            lineTo(3f, 5f)
+            curveToRelative(-0.55f, 0f, -1f, 0.45f, -1f, 1f)
+            reflectiveCurveTo(2.45f, 7f, 3f, 7f)
+            close()
+            
+            moveTo(6f, 13f)
+            horizontalLineToRelative(12f)
+            curveToRelative(0.55f, 0f, 1f, -0.45f, 1f, -1f)
+            reflectiveCurveTo(18.55f, 11f, 18f, 11f)
+            lineTo(6f, 11f)
+            curveToRelative(-0.55f, 0f, -1f, 0.45f, -1f, 1f)
+            reflectiveCurveTo(5.45f, 13f, 6f, 13f)
+            close()
+            
+            moveTo(9f, 19f)
+            horizontalLineToRelative(6f)
+            curveToRelative(0.55f, 0f, 1f, -0.45f, 1f, -1f)
+            reflectiveCurveTo(15.55f, 17f, 15f, 17f)
+            lineTo(9f, 17f)
+            curveToRelative(-0.55f, 0f, -1f, 0.45f, -1f, 1f)
+            reflectiveCurveTo(8.45f, 19f, 9f, 19f)
+            close()
         }
-    )
-}
+    }.build()
 
-val ViewAgendaIcon: ImageVector
-    get() = ImageVector.Builder(
+// ViewAgendaIcon: shown when in STAGGERED mode → tapping switches back to list
+val ViewAgendaIcon: ImageVector = ImageVector.Builder(
         name = "ViewAgenda",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
@@ -150,8 +122,8 @@ val ViewAgendaIcon: ImageVector
         }
     }.build()
 
-val ViewListIcon: ImageVector
-    get() = ImageVector.Builder(
+// ViewListIcon: shown when in LIST mode → tapping switches to staggered
+val ViewListIcon: ImageVector = ImageVector.Builder(
         name = "ViewList",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
@@ -197,6 +169,78 @@ val ViewListIcon: ImageVector
             close()
         }
     }.build()
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NotesAppBar(
+    isMarking: Boolean,
+    markedNoteListSize: Int,
+    totalNotesCount: Int = 0,
+    toggleDrawerCallback: () -> Unit,
+    selectAllCallback: () -> Unit,
+    unSelectAllCallback: () -> Unit,
+    closeMarkingCallback: () -> Unit,
+    sortCallback: () -> Unit,
+    deleteCallback: () -> Unit,
+    noteViewMode: String = Constants.VIEW_MODE_LIST,
+    viewModeCallback: () -> Unit = {}
+) {
+    val expanded = remember { mutableStateOf(false) }
+
+    CenterAlignedTopAppBar(
+        title = {
+            if (isMarking) {
+                SelectionTitle(
+                    markedNoteListSize = markedNoteListSize,
+                    totalNotesCount = totalNotesCount,
+                    expanded = expanded.value,
+                    onToggleExpanded = { expanded.value = !expanded.value },
+                    onSelectAll = {
+                        selectAllCallback()
+                        expanded.value = false
+                    },
+                    onUnselectAll = {
+                        unSelectAllCallback()
+                        expanded.value = false
+                    },
+                    onDismiss = { expanded.value = false }
+                )
+            } else {
+                AppTitle()
+            }
+        },
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            containerColor = if (isMarking) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                MaterialTheme.colorScheme.background
+            },
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        navigationIcon = {
+            LeadingIcon(
+                isMarking = isMarking,
+                closeMarkingCallback = closeMarkingCallback,
+                toggleDrawerCallback = toggleDrawerCallback
+            )
+        },
+        actions = {
+            TrailingMenuIcons(
+                isMarking = isMarking,
+                markedItemsCount = markedNoteListSize,
+                sortCallback = sortCallback,
+                deleteCallback = deleteCallback,
+                noteViewMode = noteViewMode,
+                viewModeCallback = viewModeCallback
+            )
+        },
+        modifier = Modifier.semantics {
+            testTag = TestTags.TOP_APPBAR
+        }
+    )
+}
+
+
 
 @Composable
 private fun SelectionTitle(
@@ -285,13 +329,11 @@ private fun EnhancedDropdownMenu(
         onDismissRequest = onDismissRequest,
         modifier = Modifier
             .semantics { testTag = TestTags.DROPDOWN_SELECT }
-            .wrapContentWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceContainer,
-                RoundedCornerShape(12.dp)
-            ),
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = 8.dp
+            .wrapContentWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.medium,
+        tonalElevation = 0.dp,
+        shadowElevation = 2.dp
     ) {
         val allSelected = markedNoteListSize == totalNotesCount && totalNotesCount > 0
         val noneSelected = markedNoteListSize == 0
@@ -316,7 +358,7 @@ private fun EnhancedDropdownMenu(
                     Column {
                         Text(
                             text = stringResource(R.string.select_all),
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -324,8 +366,8 @@ private fun EnhancedDropdownMenu(
                         if (totalNotesCount > 0) {
                             Text(
                                 text = "Select all $totalNotesCount notes",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -369,7 +411,7 @@ private fun EnhancedDropdownMenu(
                     Column {
                         Text(
                             text = stringResource(R.string.unselect_all),
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -377,8 +419,8 @@ private fun EnhancedDropdownMenu(
                         if (markedNoteListSize > 0) {
                             Text(
                                 text = "Clear selection of $markedNoteListSize notes",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -461,9 +503,9 @@ fun TrailingMenuIcons(
                 imageVector = Icons.Rounded.Delete,
                 contentDescription = stringResource(R.string.delete_nav_icon),
                 tint = if (deleteEnabled) {
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.error
                 } else {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                 }
             )
         }
@@ -473,12 +515,16 @@ fun TrailingMenuIcons(
             modifier = Modifier.semantics { testTag = "view_mode_icon_button" }
         ) {
             val viewIcon = when (noteViewMode) {
-                Constants.VIEW_MODE_STAGGERED -> ViewAgendaIcon
-                else -> ViewListIcon
+                Constants.VIEW_MODE_STAGGERED -> ViewAgendaIcon  // currently staggered → show staggered icon
+                else -> ViewListIcon                             // currently list → show list icon
+            }
+            val contentDescription = when (noteViewMode) {
+                Constants.VIEW_MODE_STAGGERED -> "Switch to list view"
+                else -> "Switch to staggered view"
             }
             Icon(
                 imageVector = viewIcon,
-                contentDescription = stringResource(R.string.drawer_nav_icon), // generic placeholder
+                contentDescription = contentDescription,
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -487,7 +533,7 @@ fun TrailingMenuIcons(
             modifier = Modifier.semantics { testTag = TestTags.SORT_ICON_BUTTON }
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.List,
+                imageVector = SortIcon,
                 contentDescription = stringResource(R.string.sort_nav_icon),
                 tint = MaterialTheme.colorScheme.onSurface
             )

@@ -8,7 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,6 +48,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     private lateinit var installStateUpdatedListener: InstallStateUpdatedListener
     private lateinit var appUpdateManager: AppUpdateManager
+    private var isUpdateListenerRegistered = false
     private var isDialogShowed = false
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
     private var currentIntent by mutableStateOf<Intent?>(null)
@@ -88,18 +89,24 @@ class MainActivity : ComponentActivity() {
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val coroutineScope = rememberCoroutineScope()
 
-                // Handle intent from Widget
+                // Handle intent from Widget (validate extras defensively for exported Activity)
                 androidx.compose.runtime.LaunchedEffect(currentIntent) {
                     currentIntent?.let { intent ->
-                        val noteId = intent.getStringExtra("noteId")
+                        val rawNoteId = intent.getStringExtra("noteId")
+                        val parsedNoteId = rawNoteId?.toIntOrNull()?.takeIf { it > 0 }
                         val actionCreate = intent.getBooleanExtra("action_create", false)
 
-                        if (noteId != null) {
-                            navigationActions.navigateToDetailPage(noteId.toInt())
+                        if (parsedNoteId != null) {
+                            if (drawerState.isOpen) drawerState.close()
+                            navigationActions.navigateToDetailPage(parsedNoteId)
                             clearIntent()
                             currentIntent = null
                         } else if (actionCreate) {
+                            if (drawerState.isOpen) drawerState.close()
                             navigationActions.navigateToCreatePage()
+                            clearIntent()
+                            currentIntent = null
+                        } else if (rawNoteId != null) {
                             clearIntent()
                             currentIntent = null
                         }
@@ -108,19 +115,26 @@ class MainActivity : ComponentActivity() {
 
                 // Check for updates automatically on startup without blocking initial frame
                 LaunchedEffect(Unit) {
-                    checkUpdate(isManual = false)
+                    if (!isTesting()) {
+                        checkUpdate(isManual = false)
+                    }
                 }
 
                 Surface(
-                    modifier = Modifier.safeDrawingPadding(),
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.secondary
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
                     NavDrawer(
                         drawerState = drawerState,
                         onError = {},
                         onBackupPressed = {
                             navigationActions.navigateToBackupPage()
+                            coroutineScope.launch { drawerState.close() }
+                        },
+                        onTagsPressed = {
+                            navigationActions.navigateToTagManagerPage()
+                            coroutineScope.launch { drawerState.close() }
                         },
                         onUpdateCheckPressed = {
                             checkUpdate(isManual = true)
@@ -158,8 +172,22 @@ class MainActivity : ComponentActivity() {
             if (installState.installStatus() == InstallStatus.DOWNLOADED) {
                 showDialogForCompleteUpdate()
             } else if (installState.installStatus() == InstallStatus.INSTALLED) {
-                appUpdateManager.unregisterListener(installStateUpdatedListener)
+                unregisterUpdateListener()
             }
+        }
+    }
+
+    private fun registerUpdateListener() {
+        if (!isUpdateListenerRegistered) {
+            appUpdateManager.registerListener(installStateUpdatedListener)
+            isUpdateListenerRegistered = true
+        }
+    }
+
+    private fun unregisterUpdateListener() {
+        if (isUpdateListenerRegistered) {
+            appUpdateManager.unregisterListener(installStateUpdatedListener)
+            isUpdateListenerRegistered = false
         }
     }
 
@@ -168,7 +196,7 @@ class MainActivity : ComponentActivity() {
      * 1. Before starting an update, register a listener for updates.
      */
     private fun checkUpdate(isManual: Boolean = false) {
-        appUpdateManager.registerListener(installStateUpdatedListener)
+        registerUpdateListener()
         val appUpdateInfoTask = appUpdateManager.appUpdateInfo
         appUpdateInfoTask.addOnSuccessListener { appUpdateInfo ->
             if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) {
@@ -202,6 +230,7 @@ class MainActivity : ComponentActivity() {
      */
     override fun onResume() {
         super.onResume()
+        if (isTesting()) return
 
         appUpdateManager.appUpdateInfo.addOnSuccessListener { appUpdateInfo ->
             if (appUpdateInfo != null) {
@@ -230,6 +259,11 @@ class MainActivity : ComponentActivity() {
         isDialogShowed = true
     }
 
+    override fun onDestroy() {
+        unregisterUpdateListener()
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -239,5 +273,14 @@ class MainActivity : ComponentActivity() {
     private fun clearIntent() {
         intent?.removeExtra("noteId")
         intent?.removeExtra("action_create")
+    }
+
+    private fun isTesting(): Boolean {
+        return try {
+            Class.forName("androidx.test.espresso.Espresso")
+            true
+        } catch (_: ClassNotFoundException) {
+            false
+        }
     }
 }

@@ -1,37 +1,44 @@
 package com.digiventure.ventnote.feature.drawer.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.digiventure.ventnote.commons.ColorPalletName
 import com.digiventure.ventnote.commons.Constants.EMPTY_STRING
-import com.digiventure.ventnote.ui.theme.components.CadmiumGreenLightPrimary
-import com.digiventure.ventnote.ui.theme.components.CobaltBlueLightPrimary
-import com.digiventure.ventnote.ui.theme.components.CrimsonLightPrimary
-import com.digiventure.ventnote.ui.theme.components.PurpleLightPrimary
 import com.digiventure.ventnote.commons.TestTags
+import com.digiventure.ventnote.ui.ColorSchemeChoice
+import com.digiventure.ventnote.ui.theme.components.SwatchCheckDarkInk
+import com.digiventure.ventnote.ui.theme.components.SwatchCheckLightInk
 
 data class ColorPickerOption(
     val color: Color,
@@ -43,61 +50,127 @@ data class ColorPickerOption(
 fun NavDrawerColorPicker(
     leftIcon: ImageVector,
     title: String,
+    selectedPallet: String = ColorPalletName.PURPLE,
+    isDark: Boolean = false,
     testTagName: String = EMPTY_STRING,
     onColorPicked: (color: Pair<Color, String>) -> Unit
 ) {
     val colorList = listOf(
-        ColorPickerOption(PurpleLightPrimary, ColorPalletName.PURPLE, TestTags.THEME_COLOR_PURPLE),
-        ColorPickerOption(CrimsonLightPrimary, ColorPalletName.CRIMSON, TestTags.THEME_COLOR_CRIMSON),
-        ColorPickerOption(CadmiumGreenLightPrimary, ColorPalletName.CADMIUM_GREEN, TestTags.THEME_COLOR_CADMIUM_GREEN),
-        ColorPickerOption(CobaltBlueLightPrimary, ColorPalletName.COBALT_BLUE, TestTags.THEME_COLOR_COBALT_BLUE)
+        ColorPickerOption(
+            ColorSchemeChoice.getSwatchColor(ColorPalletName.PURPLE, isDark),
+            ColorPalletName.PURPLE,
+            TestTags.THEME_COLOR_PURPLE
+        ),
+        ColorPickerOption(
+            ColorSchemeChoice.getSwatchColor(ColorPalletName.CRIMSON, isDark),
+            ColorPalletName.CRIMSON,
+            TestTags.THEME_COLOR_CRIMSON
+        ),
+        ColorPickerOption(
+            ColorSchemeChoice.getSwatchColor(ColorPalletName.CADMIUM_GREEN, isDark),
+            ColorPalletName.CADMIUM_GREEN,
+            TestTags.THEME_COLOR_CADMIUM_GREEN
+        ),
+        ColorPickerOption(
+            ColorSchemeChoice.getSwatchColor(ColorPalletName.COBALT_BLUE, isDark),
+            ColorPalletName.COBALT_BLUE,
+            TestTags.THEME_COLOR_COBALT_BLUE
+        )
     )
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp)
-            .semantics { testTag = testTagName }, verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { testTag = testTagName }
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.background)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.padding(8.dp)) {
-                Icon(
-                    leftIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
-                )
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = leftIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
+
+            Text(
+                text = title.replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.padding(start = 16.dp)
+            )
         }
 
-        Column(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .padding(start = 12.dp, bottom = 1.dp)
-                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 48.dp, top = 4.dp)
         ) {
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 2.dp)
-            )
-            Row {
-                for (option in colorList) {
-                    Box(modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .width(24.dp)
-                        .height(24.dp)
-                        .background(option.color)
+            colorList.forEach { option ->
+                val isSelected = selectedPallet == option.name
+                val checkTint = if (option.color.luminance() > 0.5f) {
+                    SwatchCheckDarkInk
+                } else {
+                    SwatchCheckLightInk
+                }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
                         .semantics { testTag = option.tag }
-                        .clickable {
-                            onColorPicked(Pair(option.color, option.name))
-                        })
-                    Box(modifier = Modifier.padding(start = 2.dp, end = 2.dp))
+                        .clickable { onColorPicked(Pair(option.color, option.name)) }
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(option.color)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.border(
+                                        width = 2.dp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        shape = CircleShape
+                                    )
+                                } else {
+                                    Modifier.border(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                        shape = CircleShape
+                                    )
+                                }
+                            )
+                    ) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isSelected,
+                            enter = fadeIn() + scaleIn(initialScale = 0.7f),
+                            exit = fadeOut() + scaleOut(targetScale = 0.7f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = "Selected theme",
+                                tint = checkTint,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

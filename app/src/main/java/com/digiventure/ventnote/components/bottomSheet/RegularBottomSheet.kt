@@ -1,5 +1,7 @@
 package com.digiventure.ventnote.components.bottomSheet
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -14,17 +16,23 @@ fun RegularBottomSheet(
     isOpened: Boolean,
     bottomSheetState: SheetState,
     onDismissRequest: () -> Unit,
-    modifier: Modifier?,
+    modifier: Modifier? = null,
     content: @Composable () -> Unit
 ) {
     if (isOpened) {
         ModalBottomSheet(
-            onDismissRequest = { onDismissRequest() },
+            onDismissRequest = onDismissRequest,
             sheetState = bottomSheetState,
             modifier = modifier ?: Modifier,
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = {
+                BottomSheetDefaults.DragHandle(
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+            }
         ) {
             content()
         }

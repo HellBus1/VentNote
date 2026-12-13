@@ -15,15 +15,20 @@ class PageNavigation(navController: NavHostController) {
         navController.navigate(Route.NoteCreationPage.routeName)
     }
     val navigateToNotesPage: () -> Unit = {
-        navController.navigate(Route.NotesPage.routeName) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                inclusive = true
-                saveState = true
+        if (!navController.popBackStack(Route.NotesPage.routeName, inclusive = false)) {
+            navController.navigate(Route.NotesPage.routeName) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    inclusive = true
+                }
+                launchSingleTop = true
             }
         }
     }
     val navigateToSharePage: (noteJson: String) -> Unit = { noteJson ->
         val routeName = "${Route.SharePreviewPage.routeName}/${noteJson}"
         navController.navigate(routeName)
+    }
+    val navigateToTagManagerPage: () -> Unit = {
+        navController.navigate(Route.TagManagerPage.routeName)
     }
 }

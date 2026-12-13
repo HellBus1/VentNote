@@ -3,6 +3,13 @@ package com.digiventure.ventnote.feature.share_preview
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import com.digiventure.ventnote.ui.theme.components.VentNotePreviewTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,6 +60,7 @@ import androidx.navigation.compose.rememberNavController
 import com.digiventure.ventnote.R
 import com.digiventure.ventnote.commons.DateUtil
 import com.digiventure.ventnote.commons.TestTags
+import com.digiventure.ventnote.commons.richtext.MarkdownParser
 import com.digiventure.ventnote.components.dialog.TextDialog
 import com.digiventure.ventnote.data.persistence.NoteModel
 import com.digiventure.ventnote.feature.share_preview.components.navbar.EnhancedBottomAppBar
@@ -74,28 +82,30 @@ fun SharePreviewPage(
     val shareNoteDialogState = remember { mutableStateOf(false) }
     val snackBarHostState = remember { SnackbarHostState() }
 
-    val date = remember(note?.createdAt) {
-        try {
-            DateUtil.convertDateString(
-                "EEE, MMM dd HH:mm yyyy",
-                note?.createdAt?.toString() ?: Date().toString()
-            )
-        } catch (_: Exception) {
-            DateUtil.convertDateString("EEE, MMM dd HH:mm yyyy", Date().toString())
-        }
+    val date = remember(note?.updatedAt, note?.createdAt) {
+        DateUtil.formatNoteDate(note?.updatedAt ?: note?.createdAt ?: Date())
     }
 
-    val title = note?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.empty_note_title_placeholder)
-    val text = note?.note?.takeIf { it.isNotBlank() }
-        ?: stringResource(R.string.empty_note_placeholder)
+    val untitledPlaceholder = stringResource(R.string.untitled)
+    val emptyNotePlaceholder = stringResource(R.string.empty_note_placeholder)
 
-    val joinedText = remember(date, title, text) {
+    val rawTitle = note?.title?.takeIf { it.isNotBlank() } ?: untitledPlaceholder
+    val rawText = note?.note?.takeIf { it.isNotBlank() } ?: emptyNotePlaceholder
+
+    val parsedTitle = remember(rawTitle) {
+        MarkdownParser.parseToAnnotatedString(rawTitle)
+    }
+    val parsedText = remember(rawText) {
+        MarkdownParser.parseToAnnotatedString(rawText)
+    }
+
+    val joinedText = remember(date, parsedTitle, parsedText) {
         buildString {
             append(date)
             append("\n\n")
-            append(title)
+            append(parsedTitle.text)
             append("\n\n")
-            append(text)
+            append(parsedText.text)
         }
     }
 
@@ -144,83 +154,80 @@ fun SharePreviewPage(
         modifier = Modifier
             .semantics { testTag = TestTags.SHARE_PAGE }
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        content = {
-            Box(modifier = Modifier.padding(it)) {
+        containerColor = MaterialTheme.colorScheme.background,
+        content = { contentPadding ->
+            Box(
+                modifier = Modifier
+                    .padding(contentPadding)
+                    .fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
                 LazyColumn(
                     modifier = Modifier
+                        .widthIn(max = 720.dp)
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(vertical = 20.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(vertical = 16.dp)
                 ) {
                     item {
-                        Card(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DateRange,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = date,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    modifier = Modifier.semantics { testTag = TestTags.DATE_TEXT }
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        SelectionContainer {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                ),
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .semantics { testTag = TestTags.TITLE_TEXT }
-                            )
-                        }
-                    }
+                                    .padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DateRange,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = date,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.semantics { testTag = TestTags.DATE_TEXT }
+                                    )
+                                }
 
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                        ) {
-                            SelectionContainer {
-                                Text(
-                                    text = text,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-                                    ),
-                                    modifier = Modifier
-                                        .padding(20.dp)
-                                        .semantics { testTag = TestTags.BODY_TEXT }
+                                SelectionContainer {
+                                    Text(
+                                        text = parsedTitle,
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .semantics { testTag = TestTags.TITLE_TEXT }
+                                    )
+                                }
+
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                                 )
+
+                                Spacer(modifier = Modifier.height(2.dp))
+
+                                SelectionContainer {
+                                    Text(
+                                        text = parsedText,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .semantics { testTag = TestTags.BODY_TEXT }
+                                    )
+                                }
                             }
                         }
                     }
@@ -273,11 +280,24 @@ fun shareText(text: String, context: Context) {
     context.startActivity(shareIntent)
 }
 
-@Preview
+@Preview(name = "SharePreview Light")
 @Composable
-fun SharePreviewPagePreview() {
-    SharePreviewPage(
-        navHostController = rememberNavController(),
-        note = null
-    )
+fun SharePreviewPageLightPreview() {
+    VentNotePreviewTheme(darkTheme = false) {
+        SharePreviewPage(
+            navHostController = rememberNavController(),
+            note = NoteModel(1, "Design Review", "Clean editorial card preview with comfortable prose line height.")
+        )
+    }
+}
+
+@Preview(name = "SharePreview Dark")
+@Composable
+fun SharePreviewPageDarkPreview() {
+    VentNotePreviewTheme(darkTheme = true) {
+        SharePreviewPage(
+            navHostController = rememberNavController(),
+            note = NoteModel(1, "Design Review", "Clean editorial card preview in Dark Mode.")
+        )
+    }
 }

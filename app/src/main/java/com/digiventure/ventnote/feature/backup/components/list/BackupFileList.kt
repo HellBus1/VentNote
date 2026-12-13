@@ -31,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,13 +78,11 @@ fun BackupFileList(backupPageVM: BackupPageBaseVM,
     val fileRestoreState = backupPageVM.uiState.value.fileRestoreState
     val fileDeleteState = backupPageVM.uiState.value.fileDeleteState
 
-    LaunchedEffect(key1 = true, key2 = backupPageVM.uiState.value.fileDeleteState) {
-        scope.launch {
-            backupPageVM.getBackupFileList()
-        }
+    LaunchedEffect(Unit) {
+        backupPageVM.getBackupFileList()
     }
 
-    LaunchedEffect(key1 = backupPageVM.uiState.value.fileRestoreState) {
+    LaunchedEffect(fileRestoreState) {
         when (fileRestoreState) {
             is BackupPageVM.FileRestoreState.SyncFailed -> {
                 restoreLoadingDialogState.value = false
@@ -104,7 +103,7 @@ fun BackupFileList(backupPageVM: BackupPageBaseVM,
         }
     }
 
-    LaunchedEffect(key1 = backupPageVM.uiState.value.fileDeleteState) {
+    LaunchedEffect(fileDeleteState) {
         when (fileDeleteState) {
             is BackupPageVM.FileDeleteState.SyncFailed -> {
                 restoreLoadingDialogState.value = false
@@ -146,7 +145,12 @@ fun BackupFileList(backupPageVM: BackupPageBaseVM,
         }
 
         is BackupPageVM.FileBackupListState.FileBackupListStarted -> {
-            FileBackupListStartedContainer()
+            val backupFiles = driveBackupFileListState.value
+            if (backupFiles.isNullOrEmpty()) {
+                FileBackupListStartedContainer()
+            } else {
+                BackupListContainer(backupFiles, onRestoreRequest, onDeleteRequest, onBackupRequest)
+            }
         }
     }
 
@@ -170,13 +174,9 @@ fun EmptyBackupListContainer(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Card(
-            modifier = Modifier
-                .size(100.dp)
-                .padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
+        Surface(
+            modifier = Modifier.size(80.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = CircleShape
         ) {
             Box(
@@ -184,13 +184,15 @@ fun EmptyBackupListContainer(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Warning,
+                    imageVector = Icons.Rounded.Share,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    modifier = Modifier.size(36.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = stringResource(R.string.no_backup_found),
@@ -296,18 +298,13 @@ fun BackupListContainer(
             items = backupFiles,
             key = { it.id }
         ) { file ->
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateItem()
                     .semantics { contentDescription = EMPTY_STRING },
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 0.dp,
-                    hoveredElevation = 0.dp
-                ),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Row(
@@ -371,13 +368,9 @@ fun BackupFailedContainer(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Card(
-            modifier = Modifier
-                .size(100.dp)
-                .padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
+        Surface(
+            modifier = Modifier.size(80.dp),
+            color = MaterialTheme.colorScheme.errorContainer,
             shape = CircleShape
         ) {
             Box(
@@ -387,11 +380,13 @@ fun BackupFailedContainer(
                 Icon(
                     imageVector = Icons.Rounded.Warning,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.error
+                    modifier = Modifier.size(36.dp),
+                    tint = MaterialTheme.colorScheme.onErrorContainer
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = stringResource(R.string.failed_to_load_backups),

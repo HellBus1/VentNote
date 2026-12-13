@@ -31,11 +31,28 @@ class NavDrawerFeature : BaseAcceptanceTest() {
         hiltRule.inject()
         Intents.init()
         
+        // Wait for notes page to load
+        composeTestRule.waitUntil(15000) {
+            try {
+                composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
         // Open the drawer
-        composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
         composeTestRule.onNodeWithTag(TestTags.MENU_ICON_BUTTON).performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(TestTags.NAV_DRAWER, useUnmergedTree = true).assertIsDisplayed()
+        
+        // Wait for drawer items to slide on screen
+        composeTestRule.waitUntil(5000) {
+            try {
+                composeTestRule.onNodeWithTag(TestTags.RATE_APP_TILE).assertIsDisplayed()
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
     }
 
     @After
@@ -78,8 +95,20 @@ class NavDrawerFeature : BaseAcceptanceTest() {
         composeTestRule.onNodeWithTag(TestTags.BACKUP_TILE).performClick()
         composeTestRule.waitForIdle()
         
-        // Use text or tag to verify backup page (usually has "Backup" title in header)
+        // Verify backup page is displayed and drawer auto-closed
         composeTestRule.onNodeWithText("Backup Notes").assertIsDisplayed()
+
+        // Navigate back and verify NotesPage is visible without the drawer stuck open
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
+                composeTestRule.onNodeWithTag(TestTags.ADD_NOTE_FAB).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithTag(TestTags.RATE_APP_TILE).assertIsNotDisplayed()
     }
 
     @Test
