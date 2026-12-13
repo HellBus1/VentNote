@@ -229,6 +229,45 @@ class ScreenshotsCaptureTest : BaseAcceptanceTest() {
     }
 
     @Test
+    fun test6_captureGoogleDriveSignIn() {
+        val mockVM = object : ViewModel(), BackupPageBaseVM {
+            override val uiState: State<BackupPageVM.BackupPageState> = mutableStateOf(
+                BackupPageVM.BackupPageState()
+            )
+            override val driveBackupFileList: LiveData<List<File>> = MutableLiveData(emptyList())
+            override fun backupDatabase() {}
+            override fun restoreDatabase(fileId: String) {}
+            override fun getBackupFileList() {}
+            override fun deleteDatabase(fileId: String) {}
+            override fun clearBackupFileList() {}
+        }
+        val mockAuthVM = object : ViewModel(), AuthBaseVM {
+            override val uiState: State<AuthVM.AuthPageState> = mutableStateOf(
+                AuthVM.AuthPageState(authState = AuthVM.AuthState.SignedOut)
+            )
+            override val eventFlow: SharedFlow<AuthVM.AuthState> = MutableSharedFlow()
+            override fun signOut(onCompleteSignOutCallback: () -> Unit) {}
+            override fun getSignInIntent(): Intent = Intent()
+            override fun checkAuthState() {}
+        }
+
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                VentNoteTheme {
+                    BackupPage(
+                        navHostController = rememberNavController(),
+                        authViewModel = mockAuthVM,
+                        backupPageVM = mockVM
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        Thread.sleep(1200)
+        saveScreenshot("google_drive_backup_signin.png")
+    }
+
+    @Test
     fun test4_captureAddNoteUi() {
         composeTestRule.onNodeWithTag(TestTags.ADD_NOTE_FAB).performClick()
         composeTestRule.waitForIdle()

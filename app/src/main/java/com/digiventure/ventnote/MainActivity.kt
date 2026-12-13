@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
                         onError = {},
                         onBackupPressed = {
                             navigationActions.navigateToBackupPage()
+                            coroutineScope.launch { drawerState.close() }
                         },
                         onTagsPressed = {
                             navigationActions.navigateToTagManagerPage()
