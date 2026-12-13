@@ -24,44 +24,47 @@ VentNote delivers an aesthetically pleasing, friction-free note-taking experienc
 <div align="center">
   <table>
     <tr>
-      <td align="center" width="33%">
-        <img src="assets/screen_one_new.jpg" width="100%" alt="Dashboard & Tag Chips" /><br />
-        <b>Dashboard & Tag Chips</b><br />
-        <sub>Adaptive Staggered Grid, Category Filter Chips, and Quick Pin Button</sub>
+      <td align="center" width="25%">
+        <img src="assets/screen_one_new.jpg" width="100%" alt="Home Dashboard & Pinning" /><br />
+        <b>Home & Pinning</b><br />
+        <sub>Pinned-first sorting, Material 3 tonal cards, and zero clutter</sub>
       </td>
-      <td align="center" width="33%">
-        <img src="assets/screen_two_new.jpg" width="100%" alt="Note Editor" /><br />
-        <b>Note Editor & Markdown</b><br />
-        <sub>Rich text formatting toolbar, empty title flexibility ("Untitled"), and tag selection</sub>
+      <td align="center" width="25%">
+        <img src="assets/screen_two_new.jpg" width="100%" alt="Rich Markdown Editor" /><br />
+        <b>Rich Markdown Editor</b><br />
+        <sub>Inline Bold, Italic, Underline & Bullet List formatting toolbar</sub>
       </td>
-      <td align="center" width="33%">
-        <img src="assets/screen_three_new.jpg" width="100%" alt="Note Detail" /><br />
-        <b>Note Detail & Reading</b><br />
-        <sub>Rendered Markdown formatting, category badges, and inline editing</sub>
+      <td align="center" width="25%">
+        <img src="assets/screen_three_new.jpg" width="100%" alt="Tag Filtering & Search" /><br />
+        <b>Smart Tags & Search</b><br />
+        <sub>Instant colored category filtering and live search</sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="assets/screen_four_new.jpg" width="100%" alt="Distraction-Free Reading" /><br />
+        <b>Detail & Quick Share</b><br />
+        <sub>Comfortable editorial prose, inline edit, and one-tap export</sub>
       </td>
     </tr>
     <tr>
-      <td align="center" width="33%">
-        <img src="assets/screen_four_new.jpg" width="100%" alt="Navigation Drawer" /><br />
-        <b>Navigation & Theming</b><br />
-        <sub>Dark/Light mode switch, 4 curated Material 3 color palettes, and tool shortcuts</sub>
+      <td align="center" width="25%">
+        <img src="assets/screen_five_new.jpg" width="100%" alt="Light & Dark Themes" /><br />
+        <b>Light & Dark Themes</b><br />
+        <sub>Warm Paper Light, Warm Charcoal Dark, and 4 curated palettes</sub>
       </td>
-      <td align="center" width="33%">
-        <img src="assets/screen_five_new.jpg" width="100%" alt="Tag Manager" /><br />
-        <b>Tag & Category Manager</b><br />
-        <sub>12-color curated palette, duplicate prevention, and cascading deletion</sub>
+      <td align="center" width="25%">
+        <img src="assets/screen_six_new.jpg" width="100%" alt="Custom Tag Manager" /><br />
+        <b>Custom Tag Manager</b><br />
+        <sub>12 curated tag colors, duplicate checks, and cascading cleanup</sub>
       </td>
-      <td align="center" width="33%">
-        <img src="assets/screen_six_new.jpg" width="100%" alt="Google Drive Backup" /><br />
+      <td align="center" width="25%">
+        <img src="assets/screen_seven_new.jpg" width="100%" alt="Google Drive Backup" /><br />
         <b>Google Drive Sync</b><br />
-        <sub>Hidden <code>appDataFolder</code> storage, dual-format restore, and timestamp retention</sub>
+        <sub>100% offline-first with private <code>appDataFolder</code> backup & restore</sub>
       </td>
-    </tr>
-    <tr>
-      <td align="center" colspan="3">
-        <img src="assets/screen_seven_new.jpg" width="33%" alt="Share & Export" /><br />
-        <b>Export, Sharing & Batch Actions</b><br />
-        <sub>Export notes as text/image preview, multi-select marking mode, and batch deletion</sub>
+      <td align="center" width="25%">
+        <img src="assets/screen_eight_new.jpg" width="100%" alt="Jetpack Glance Widget" /><br />
+        <b>Glance Home Widget</b><br />
+        <sub>Scrollable Material 3 launcher widget synced live with your theme</sub>
       </td>
     </tr>
   </table>
