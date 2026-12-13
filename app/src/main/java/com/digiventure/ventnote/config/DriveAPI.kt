@@ -23,11 +23,35 @@ import com.google.api.services.drive.DriveScopes
  */
 class DriveAPI {
     companion object {
+        @Volatile
         private var instance: Drive? = null
 
+        @Volatile
+        private var cachedAccountName: String? = null
+
         fun getInstance(context: Context, signInAccount: GoogleSignInAccount): Drive {
-            return instance ?: synchronized(this) {
-                instance ?: createDriveInstance(context, signInAccount).also { instance = it }
+            val accountName = signInAccount.account?.name ?: signInAccount.email
+            val current = instance
+            if (current != null && cachedAccountName == accountName) {
+                return current
+            }
+            return synchronized(this) {
+                val existing = instance
+                if (existing != null && cachedAccountName == accountName) {
+                    existing
+                } else {
+                    createDriveInstance(context.applicationContext, signInAccount).also {
+                        instance = it
+                        cachedAccountName = accountName
+                    }
+                }
+            }
+        }
+
+        fun clearInstance() {
+            synchronized(this) {
+                instance = null
+                cachedAccountName = null
             }
         }
 

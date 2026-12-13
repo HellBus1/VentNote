@@ -95,8 +95,20 @@ class NavDrawerFeature : BaseAcceptanceTest() {
         composeTestRule.onNodeWithTag(TestTags.BACKUP_TILE).performClick()
         composeTestRule.waitForIdle()
         
-        // Use text or tag to verify backup page (usually has "Backup" title in header)
+        // Verify backup page is displayed and drawer auto-closed
         composeTestRule.onNodeWithText("Backup Notes").assertIsDisplayed()
+
+        // Navigate back and verify NotesPage is visible without the drawer stuck open
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        composeTestRule.waitUntil(5000) {
+            runCatching {
+                composeTestRule.onNodeWithTag(TestTags.NOTES_PAGE).assertIsDisplayed()
+                composeTestRule.onNodeWithTag(TestTags.ADD_NOTE_FAB).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeTestRule.onNodeWithTag(TestTags.RATE_APP_TILE).assertIsNotDisplayed()
     }
 
     @Test

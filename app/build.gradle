@@ -148,8 +148,9 @@ dependencies {
     // Compose Navigation
     implementation "androidx.navigation:navigation-compose:$navigation_compose_version"
 
-    // Coroutines
+    // Coroutines & Serialization BOM (aligns Room 2.8 migration tests with Navigation Compose)
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlin_coroutines_version"
+    implementation platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:$kotlinx_serialization_version")
 
     // Hilt
     implementation "com.google.dagger:hilt-android:$dagger_version"

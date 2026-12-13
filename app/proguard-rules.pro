@@ -26,6 +26,13 @@
    void traceEventEnd();
 }
 
+# Strip verbose debug/info logs from release builds
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
+
 # Google API Client & Auth (Targeted)
 -keep class * extends com.google.api.client.json.GenericJson { *; }
 -keep class com.google.api.client.util.** { *; }
